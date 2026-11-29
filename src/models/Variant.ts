@@ -1,0 +1,79 @@
+import mongoose, { Schema, Model, Document, Types } from 'mongoose';
+
+export interface IVariant extends Document {
+  categoryId: Types.ObjectId;
+  subcategoryId?: Types.ObjectId | null;
+  sizeName: string;
+  partNumber: string;
+  brand: string;
+  unitPrice: number;
+  currentStock: number;
+  minStockCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const VariantSchema = new Schema<IVariant>(
+  {
+    categoryId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Category',
+      required: [true, 'Category is required'],
+      index: true,
+    },
+    subcategoryId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Subcategory',
+      default: null,
+      index: true,
+    },
+    sizeName: {
+      type: String,
+      required: [true, 'Size / Model name is required'],
+      trim: true,
+      maxlength: [80, 'Size name cannot exceed 80 characters'],
+    },
+    partNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+      maxlength: [60, 'Part number cannot exceed 60 characters'],
+    },
+    brand: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [80, 'Brand name cannot exceed 80 characters'],
+    },
+    unitPrice: {
+      type: Number,
+      required: true,
+      min: [0, 'Unit price cannot be negative'],
+      default: 0,
+    },
+    currentStock: {
+      type: Number,
+      required: true,
+      min: [0, 'Current stock cannot be negative'],
+      default: 0,
+    },
+    minStockCount: {
+      type: Number,
+      required: true,
+      min: [0, 'Minimum stock limit cannot be negative'],
+      default: 5,
+    },
+  },
+  { timestamps: true }
+);
+
+VariantSchema.index({ categoryId: 1, brand: 1, sizeName: 1 }, { unique: true });
+
+if (mongoose.models.Variant) {
+  delete mongoose.models.Variant;
+}
+
+const Variant: Model<IVariant> = mongoose.model<IVariant>('Variant', VariantSchema);
+
+export default Variant;

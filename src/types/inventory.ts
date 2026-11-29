@@ -1,0 +1,120 @@
+export interface SubcategoryDTO {
+  _id: string;
+  categoryId: string;
+  name: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CategoryDTO {
+  _id: string;
+  name: string;
+  description: string;
+  color: string;
+  icon: string;
+  variantCount: number;
+  totalStock: number;
+  lowStockCount: number;
+  subcategories?: SubcategoryDTO[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface VariantDTO {
+  _id: string;
+  categoryId: string;
+  subcategoryId?: string | null;
+  subcategory?: {
+    _id: string;
+    name: string;
+  } | null;
+  category?: {
+    _id: string;
+    name: string;
+    icon?: string;
+    color?: string;
+  };
+  sizeName: string;
+  partNumber?: string;
+  brand?: string;
+  unitPrice: number;
+  currentStock: number;
+  minStockCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type TransactionType = 'IN' | 'OUT';
+
+export interface StockTransactionDTO {
+  _id: string;
+  variantId: string;
+  type: TransactionType;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  date: string;
+  note?: string;
+  invoiceNumber?: string;
+  customerName?: string;
+  createdAt: string;
+}
+
+export interface LowStockAlertDTO {
+  variantId: string;
+  categoryId: string;
+  categoryName: string;
+  categoryIcon?: string;
+  sizeName: string;
+  partNumber?: string;
+  brand?: string;
+  currentStock: number;
+  minStockCount: number;
+}
+
+export interface FastMovingItemDTO {
+  variantId: string;
+  categoryId: string;
+  categoryName: string;
+  sizeName: string;
+  partNumber?: string;
+  brand?: string;
+  currentStock: number;
+  totalOut: number;
+  txCount: number;
+}
+
+export interface DashboardSummaryDTO {
+  totals: {
+    totalCategories: number;
+    totalVariants: number;
+    totalStock: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+  };
+  categories: CategoryDTO[];
+  lowStockAlerts: LowStockAlertDTO[];
+  fastMovingItems: FastMovingItemDTO[];
+  recentTransactions: Array<
+    StockTransactionDTO & {
+      variant?: {
+        _id: string;
+        sizeName: string;
+        categoryId:
+          | string
+          | {
+              _id: string;
+              name: string;
+              icon?: string;
+            };
+      };
+    }
+  >;
+}
+
+export interface AppSettingsDTO {
+  _id?: string;
+  companyName: string;
+  currencySymbol: string;
+  defaultMinStockLevel: number;
+}
