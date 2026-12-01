@@ -274,8 +274,8 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="space-y-4 pb-16">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
+    <div className="space-y-4 pb-16 lg:pb-6">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Analysis</h1>
           <p className="text-xs text-white/90 mt-1">
@@ -294,7 +294,7 @@ export default function AnalysisPage() {
         </div>
       </div>
 
-      <div className="px-4 space-y-4">
+      <div className="px-4 lg:px-0 space-y-4">
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
             <Layers className="w-4 h-4 text-[#d97706] mb-1.5" />
@@ -313,6 +313,7 @@ export default function AnalysisPage() {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
@@ -509,6 +510,7 @@ export default function AnalysisPage() {
             </div>
           )}
         </div>
+        </div>
 
         <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -565,7 +567,7 @@ export default function AnalysisPage() {
         </div>
 
         {selectedItems.length > 0 && (
-          <div className="sticky bottom-18 z-30 bg-white rounded-2xl p-4 shadow-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="sticky bottom-18 lg:bottom-4 z-30 bg-white rounded-2xl p-4 shadow-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <p className="text-xs font-medium text-slate-600">
                 <span className="font-bold text-slate-900">{selectedItems.length}</span> selected ·

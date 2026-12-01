@@ -179,7 +179,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-5 pb-6 text-white shadow-sm">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-5 pb-6 text-white shadow-sm">
         <div className="flex items-center justify-between gap-2 mb-3">
           <Link
             href="/analysis"
@@ -237,7 +237,7 @@ export default function OrderDetailPage() {
           </div>
         </div>
       ) : (
-        <div className="px-4 space-y-4">
+        <div className="px-4 lg:px-0 space-y-4">
           <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-600">Export / Share Order</span>
             <div className="flex items-center gap-2">

@@ -29,7 +29,7 @@ export default function PrintPage() {
 
   return (
     <div className="space-y-4">
-      <div className="no-print bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-6 pb-6 text-white shadow-sm flex items-center justify-between gap-3">
+      <div className="no-print bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Print Report</h1>
           <p className="text-xs text-white/90 mt-0.5">Printable stock summary from MongoDB</p>
@@ -44,7 +44,7 @@ export default function PrintPage() {
         </button>
       </div>
 
-      <div className="px-4">
+      <div className="px-4 lg:px-0">
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h2 className="font-bold text-slate-900">

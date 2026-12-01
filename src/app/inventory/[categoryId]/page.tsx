@@ -141,7 +141,7 @@ export default function CategoryModelsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-5 pb-6 text-white shadow-sm">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-5 pb-6 text-white shadow-sm">
         <div className="flex items-center justify-between gap-2 mb-3">
           <Link
             href="/"
@@ -195,7 +195,7 @@ export default function CategoryModelsPage() {
         </div>
       </div>
 
-      <div className="px-4 space-y-3">
+      <div className="px-4 lg:px-0 space-y-3">
         {subcategories.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <button
@@ -253,7 +253,7 @@ export default function CategoryModelsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
             {variants
               .filter((v) => {
                 if (selectedSubId && v.subcategoryId !== selectedSubId) return false;

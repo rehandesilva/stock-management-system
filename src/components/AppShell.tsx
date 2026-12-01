@@ -3,10 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, BarChart3, Printer, Settings, AlertTriangle } from 'lucide-react';
+import { Home, Search, BarChart3, Printer, Settings, AlertTriangle, Database } from 'lucide-react';
 import { useAppContext } from './AppContext';
 
-const BOTTOM_NAV = [
+const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
   { href: '/analysis', label: 'Analysis', icon: BarChart3 },
@@ -16,7 +16,7 @@ const BOTTOM_NAV = [
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { dbError } = useAppContext();
+  const { settings, dbError } = useAppContext();
 
   const isNavActive = (href: string) => {
     if (href === '/') {
@@ -26,23 +26,65 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f1f5f9] pb-20">
-      <main className="flex-1 max-w-2xl w-full mx-auto">
-        {dbError && (
-          <div className="m-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3 text-rose-800">
-            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-semibold">Database Connection Error</p>
-              <p className="mt-0.5">{dbError}</p>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f1f5f9] pb-20 lg:pb-0">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f172a] text-slate-100 border-r border-slate-800 z-40">
+        <div className="p-5 border-b border-slate-800">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#d97706] text-white font-bold flex items-center justify-center text-sm shrink-0">
+              SM
             </div>
-          </div>
-        )}
-        {children}
+            <div className="min-w-0">
+              <p className="font-bold text-sm truncate">
+                {settings?.companyName || 'StockFlow'}
+              </p>
+              <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                <Database className="w-3 h-3" />
+                {dbError ? 'Disconnected' : 'MongoDB Live'}
+              </p>
+            </div>
+          </Link>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = isNavActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  active
+                    ? 'bg-[#d97706] text-white'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      <main className="flex-1 lg:pl-64 w-full">
+        <div className="max-w-7xl mx-auto w-full lg:px-6 lg:py-4">
+          {dbError && (
+            <div className="m-4 lg:mx-0 rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3 text-rose-800">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-semibold">Database Connection Error</p>
+                <p className="mt-0.5">{dbError}</p>
+              </div>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
 
-      <nav className="no-print fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200">
-        <div className="max-w-2xl mx-auto grid grid-cols-5 h-16">
-          {BOTTOM_NAV.map((item) => {
+      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200">
+        <div className="grid grid-cols-5 h-16">
+          {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.href);
             return (

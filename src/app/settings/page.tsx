@@ -246,15 +246,15 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-6 pb-6 text-white shadow-sm">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm">
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="text-xs text-white/90 mt-1">
           Manage categories, subcategories, and store preferences in MongoDB
         </p>
       </div>
 
-      <div className="px-4 space-y-5">
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
+      <div className="px-4 lg:px-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Categories & Subcategories</h2>
@@ -366,11 +366,13 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <SettingsForm
-          key={settings?._id || 'initial'}
-          initialSettings={settings}
-          onSaved={refreshGlobal}
-        />
+        <div className="lg:col-span-5">
+          <SettingsForm
+            key={settings?._id || 'initial'}
+            initialSettings={settings}
+            onSaved={refreshGlobal}
+          />
+        </div>
       </div>
 
       <Modal

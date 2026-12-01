@@ -32,7 +32,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-6 pb-7 text-white shadow-sm">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-7 text-white shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
@@ -46,7 +46,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="px-4">
+      <div className="px-4 lg:px-0">
         {loading && categories.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 shadow-xs">
             Loading categories...
@@ -64,7 +64,7 @@ export default function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
             {categories.map((cat) => {
               const hasLow = cat.lowStockCount > 0;
               return (

@@ -213,7 +213,7 @@ export default function VariantDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-5 pb-6 text-white shadow-sm">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-5 pb-6 text-white shadow-sm">
         <div className="flex items-center justify-between gap-2 mb-3">
           <Link
             href={`/inventory/${categoryId}`}
@@ -263,40 +263,42 @@ export default function VariantDetailPage() {
         )}
       </div>
 
-      <div className="px-4 space-y-4">
-        <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-100 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium">In stock</p>
-            <p className="text-4xl font-bold text-slate-900 mt-1">
-              {variant ? variant.currentStock : '—'}
-            </p>
+      <div className="px-4 lg:px-0 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-100 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500 font-medium">In stock</p>
+              <p className="text-4xl font-bold text-slate-900 mt-1">
+                {variant ? variant.currentStock : '—'}
+              </p>
+            </div>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${badge.cls}`}>
+              {badge.label}
+            </span>
           </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${badge.cls}`}>
-            {badge.label}
-          </span>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => openSheet('IN')}
+              className="inline-flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-[#10a352] hover:bg-[#0d8d46] text-white text-sm font-semibold shadow-xs transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add stock
+            </button>
+            <button
+              type="button"
+              onClick={() => openSheet('OUT')}
+              disabled={!variant || variant.currentStock === 0}
+              className="inline-flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-[#d93644] hover:bg-[#c02a37] text-white text-sm font-semibold shadow-xs transition-colors disabled:opacity-50"
+            >
+              <Minus className="w-4 h-4" />
+              Reduce
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => openSheet('IN')}
-            className="inline-flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-[#10a352] hover:bg-[#0d8d46] text-white text-sm font-semibold shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add stock
-          </button>
-          <button
-            type="button"
-            onClick={() => openSheet('OUT')}
-            disabled={!variant || variant.currentStock === 0}
-            className="inline-flex items-center justify-center gap-1.5 py-3.5 rounded-2xl bg-[#d93644] hover:bg-[#c02a37] text-white text-sm font-semibold shadow-xs transition-colors disabled:opacity-50"
-          >
-            <Minus className="w-4 h-4" />
-            Reduce
-          </button>
-        </div>
-
-        <div className="pt-2">
+        <div className="lg:col-span-7 bg-white lg:rounded-2xl lg:p-5 lg:shadow-xs lg:border lg:border-slate-100 rounded-2xl p-4 shadow-xs border border-slate-100">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold text-slate-900">History</h2>
             <div className="flex items-center gap-1.5">

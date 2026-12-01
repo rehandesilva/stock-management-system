@@ -45,7 +45,7 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
         <h1 className="text-2xl font-bold tracking-tight">Search</h1>
         <div className="relative">
           <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -59,7 +59,7 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <div className="px-4">
+      <div className="px-4 lg:px-0">
         {loading && results.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500">
             Searching...
@@ -69,7 +69,7 @@ export default function SearchPage() {
             No matching models found.
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
             {results.map((v) => {
               const status = getStockStatus(v.currentStock, v.minStockCount);
               const targetMax = Math.max(v.minStockCount * 2, v.currentStock, 1);
