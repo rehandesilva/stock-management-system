@@ -3,6 +3,7 @@ import type {
   CategoryDTO,
   DashboardSummaryDTO,
   LowStockAlertDTO,
+  PurchaseOrderDTO,
   StockTransactionDTO,
   SubcategoryDTO,
   TransactionType,
@@ -49,11 +50,16 @@ export const api = {
     }),
   deleteSubcategory: (id: string) =>
     request<{ message: string }>(`/api/subcategories/${id}`, { method: 'DELETE' }),
-  createCategory: (payload: { name: string; description?: string; color?: string; icon?: string }) =>
+  createCategory: (payload: {
+    name: string;
+    description?: string;
+    color?: string;
+    imageUrl?: string;
+  }) =>
     request<CategoryDTO>('/api/categories', { method: 'POST', body: JSON.stringify(payload) }),
   updateCategory: (
     id: string,
-    payload: { name: string; description?: string; color?: string; icon?: string }
+    payload: { name: string; description?: string; color?: string; imageUrl?: string }
   ) =>
     request<CategoryDTO>(`/api/categories/${id}`, {
       method: 'PUT',
@@ -121,4 +127,34 @@ export const api = {
       '/api/transactions',
       { method: 'POST', body: JSON.stringify(payload) }
     ),
+
+  getOrders: () => request<PurchaseOrderDTO[]>('/api/orders'),
+  getOrder: (id: string) => request<PurchaseOrderDTO>(`/api/orders/${id}`),
+  createOrder: (payload: {
+    companyName: string;
+    orderDate: string;
+    items: Array<{
+      variantId: string;
+      categoryId?: string;
+      categoryName: string;
+      sizeName: string;
+      partNumber?: string;
+      brand?: string;
+      orderedQty: number;
+    }>;
+  }) => request<PurchaseOrderDTO>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteOrder: (id: string) =>
+    request<{ message: string }>(`/api/orders/${id}`, { method: 'DELETE' }),
+  restockOrder: (
+    id: string,
+    payload: {
+      restockDate: string;
+      invoiceNumber: string;
+      items: Array<{ variantId: string; arrived: boolean; receivedQty: number }>;
+    }
+  ) =>
+    request<PurchaseOrderDTO>(`/api/orders/${id}/restock`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

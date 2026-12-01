@@ -164,8 +164,13 @@ export default function CategoryModelsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {category?.icon ? (
-            <span className="text-2xl leading-none">{category.icon}</span>
+          {category?.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={category.imageUrl}
+              alt={category.name}
+              className="w-9 h-9 rounded-xl object-cover border border-white/40"
+            />
           ) : (
             <span
               className="inline-block w-5 h-5 rounded-full border-2 border-white/70"

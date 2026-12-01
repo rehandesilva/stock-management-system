@@ -74,8 +74,13 @@ export default function HomePage() {
                   className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 hover:shadow-md transition-all block"
                 >
                   <div className="mb-2.5">
-                    {cat.icon ? (
-                      <span className="text-2xl leading-none">{cat.icon}</span>
+                    {cat.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={cat.imageUrl}
+                        alt={cat.name}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-100"
+                      />
                     ) : (
                       <span
                         className="inline-block w-6 h-6 rounded-full"

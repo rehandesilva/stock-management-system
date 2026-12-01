@@ -39,7 +39,7 @@ export async function GET() {
       Variant.find({
         $expr: { $lte: ['$currentStock', '$minStockCount'] },
       })
-        .populate('categoryId', 'name icon')
+        .populate('categoryId', 'name imageUrl')
         .sort({ currentStock: 1 })
         .lean(),
       StockTransaction.aggregate([
@@ -89,7 +89,7 @@ export async function GET() {
         .populate({
           path: 'variantId',
           select: 'sizeName categoryId',
-          populate: { path: 'categoryId', select: 'name icon' },
+          populate: { path: 'categoryId', select: 'name imageUrl' },
         })
         .sort({ createdAt: -1 })
         .limit(8)
@@ -124,12 +124,16 @@ export async function GET() {
     });
 
     const lowStockAlerts = lowStockVariants.map((v) => {
-      const cat = v.categoryId as unknown as { _id: unknown; name: string; icon?: string } | null;
+      const cat = v.categoryId as unknown as {
+        _id: unknown;
+        name: string;
+        imageUrl?: string;
+      } | null;
       return {
         variantId: String(v._id),
         categoryId: cat ? String(cat._id) : String(v.categoryId),
         categoryName: cat?.name || 'Unknown',
-        categoryIcon: cat?.icon || '',
+        categoryImageUrl: cat?.imageUrl || '',
         sizeName: v.sizeName,
         partNumber: v.partNumber || '',
         brand: v.brand || '',

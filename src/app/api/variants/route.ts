@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     }
 
     const variants = await Variant.find(query)
-      .populate('categoryId', 'name icon color')
+      .populate('categoryId', 'name imageUrl color')
       .sort({ sizeName: 1 })
       .lean();
 

@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       name: body.name,
       description: body.description || '',
       color: body.color || '#6366f1',
-      icon: body.icon || '',
+      imageUrl: body.imageUrl || '',
     });
     return NextResponse.json(category, { status: 201 });
   } catch (error) {

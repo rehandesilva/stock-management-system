@@ -105,7 +105,7 @@ export default function SettingsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryDTO | null>(null);
-  const [form, setForm] = useState({ name: '', description: '', color: '#d97706', icon: '' });
+  const [form, setForm] = useState({ name: '', description: '', color: '#d97706', imageUrl: '' });
   const [savingCat, setSavingCat] = useState(false);
   const [catError, setCatError] = useState('');
 
@@ -144,7 +144,7 @@ export default function SettingsPage() {
   const openCreate = () => {
     setCatError('');
     setEditing(null);
-    setForm({ name: '', description: '', color: '#d97706', icon: '' });
+    setForm({ name: '', description: '', color: '#d97706', imageUrl: '' });
     setModalOpen(true);
   };
 
@@ -155,7 +155,7 @@ export default function SettingsPage() {
       name: cat.name,
       description: cat.description || '',
       color: cat.color || '#d97706',
-      icon: cat.icon || '',
+      imageUrl: cat.imageUrl || '',
     });
     setModalOpen(true);
   };
@@ -284,8 +284,13 @@ export default function SettingsPage() {
                 <div key={cat._id} className="py-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      {cat.icon ? (
-                        <span className="text-xl leading-none shrink-0">{cat.icon}</span>
+                      {cat.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={cat.imageUrl}
+                          alt={cat.name}
+                          className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-200"
+                        />
                       ) : (
                         <span
                           className="w-4 h-4 rounded-full shrink-0"
@@ -391,15 +396,16 @@ export default function SettingsPage() {
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Icon / Emoji
+                Picture URL
               </label>
               <input
-                value={form.icon}
-                onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                placeholder="e.g. 🌧️ or 💡"
+                type="url"
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                placeholder="https://example.com/photo.png"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
               />
             </div>

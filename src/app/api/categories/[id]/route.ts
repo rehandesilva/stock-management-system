@@ -57,7 +57,7 @@ export async function PUT(
         name: body.name,
         description: body.description ?? '',
         color: body.color ?? '#6366f1',
-        icon: body.icon ?? '',
+        imageUrl: body.imageUrl ?? '',
       },
       { new: true, runValidators: true }
     ).lean();

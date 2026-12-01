@@ -4,7 +4,7 @@ export interface ICategory extends Document {
   name: string;
   description: string;
   color: string;
-  icon: string;
+  imageUrl: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -29,18 +29,19 @@ const CategorySchema = new Schema<ICategory>(
       trim: true,
       default: '#6366f1',
     },
-    icon: {
+    imageUrl: {
       type: String,
       trim: true,
       default: '',
-      maxlength: [16, 'Icon cannot exceed 16 characters'],
     },
   },
   { timestamps: true }
 );
 
-const Category: Model<ICategory> =
-  (mongoose.models.Category as Model<ICategory>) ||
-  mongoose.model<ICategory>('Category', CategorySchema);
+if (mongoose.models.Category) {
+  delete mongoose.models.Category;
+}
+
+const Category: Model<ICategory> = mongoose.model<ICategory>('Category', CategorySchema);
 
 export default Category;

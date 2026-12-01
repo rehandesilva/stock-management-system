@@ -22,14 +22,14 @@ export default function CategoryCardsGrid({
   const { notify, refreshGlobal } = useAppContext();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryDTO | null>(null);
-  const [form, setForm] = useState({ name: '', description: '', color: '#6366f1', icon: '' });
+  const [form, setForm] = useState({ name: '', description: '', color: '#6366f1', imageUrl: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const openCreate = () => {
     setError('');
     setEditing(null);
-    setForm({ name: '', description: '', color: '#6366f1', icon: '' });
+    setForm({ name: '', description: '', color: '#6366f1', imageUrl: '' });
     setModalOpen(true);
   };
 
@@ -42,7 +42,7 @@ export default function CategoryCardsGrid({
       name: cat.name,
       description: cat.description || '',
       color: cat.color || '#6366f1',
-      icon: cat.icon || '',
+      imageUrl: cat.imageUrl || '',
     });
     setModalOpen(true);
   };
@@ -132,8 +132,13 @@ export default function CategoryCardsGrid({
                 )}
 
                 <div className="mb-3">
-                  {cat.icon ? (
-                    <span className="text-2xl leading-none">{cat.icon}</span>
+                  {cat.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={cat.imageUrl}
+                      alt={cat.name}
+                      className="w-10 h-10 rounded-xl object-cover border border-slate-100"
+                    />
                   ) : (
                     <span
                       className="inline-block w-6 h-6 rounded-lg"
@@ -191,12 +196,13 @@ export default function CategoryCardsGrid({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Icon / Emoji
+                Picture URL
               </label>
               <input
-                value={form.icon}
-                onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                placeholder="e.g. 🌧️ or 🔋"
+                type="url"
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                placeholder="https://example.com/photo.png"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
               />
             </div>

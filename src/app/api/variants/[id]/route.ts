@@ -14,7 +14,7 @@ export async function GET(
     await connectDB();
     const { id } = await params;
     const variant = await Variant.findById(id)
-      .populate('categoryId', 'name icon color')
+      .populate('categoryId', 'name imageUrl color')
       .populate('subcategoryId', 'name')
       .lean();
 

@@ -11,7 +11,7 @@ export interface CategoryDTO {
   name: string;
   description: string;
   color: string;
-  icon: string;
+  imageUrl: string;
   variantCount: number;
   totalStock: number;
   lowStockCount: number;
@@ -31,7 +31,7 @@ export interface VariantDTO {
   category?: {
     _id: string;
     name: string;
-    icon?: string;
+    imageUrl?: string;
     color?: string;
   };
   sizeName: string;
@@ -64,7 +64,7 @@ export interface LowStockAlertDTO {
   variantId: string;
   categoryId: string;
   categoryName: string;
-  categoryIcon?: string;
+  categoryImageUrl?: string;
   sizeName: string;
   partNumber?: string;
   brand?: string;
@@ -117,4 +117,28 @@ export interface AppSettingsDTO {
   companyName: string;
   currencySymbol: string;
   defaultMinStockLevel: number;
+}
+
+export interface PurchaseOrderItemDTO {
+  variantId: string;
+  categoryId?: string;
+  categoryName: string;
+  sizeName: string;
+  partNumber?: string;
+  brand?: string;
+  orderedQty: number;
+  receivedQty: number;
+  arrived: boolean;
+}
+
+export interface PurchaseOrderDTO {
+  _id: string;
+  companyName: string;
+  orderDate: string;
+  status: 'PENDING' | 'RESTOCKED';
+  restockDate?: string;
+  invoiceNumber?: string;
+  items: PurchaseOrderItemDTO[];
+  createdAt: string;
+  updatedAt: string;
 }
