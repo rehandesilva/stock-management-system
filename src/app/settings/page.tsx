@@ -396,28 +396,17 @@ export default function SettingsPage() {
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Picture URL
-              </label>
-              <input
-                type="url"
-                value={form.imageUrl}
-                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                placeholder="https://example.com/photo.png"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Color</label>
-              <input
-                type="color"
-                value={form.color}
-                onChange={(e) => setForm({ ...form, color: e.target.value })}
-                className="h-10 w-20 rounded-lg border border-slate-200 cursor-pointer"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Picture URL
+            </label>
+            <input
+              type="url"
+              value={form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              placeholder="https://example.com/photo.png"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Description</label>
