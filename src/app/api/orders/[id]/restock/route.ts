@@ -4,6 +4,7 @@ import PurchaseOrder from '@/models/PurchaseOrder';
 import Variant from '@/models/Variant';
 import StockTransaction from '@/models/StockTransaction';
 import { handleApiError } from '@/lib/api-utils';
+import { invalidateInventoryCache, invalidateOrdersCache } from '@/lib/server-data';
 
 export async function POST(
   request: Request,
@@ -97,6 +98,8 @@ export async function POST(
     order.restockDate = restockDate;
     order.invoiceNumber = invoiceNumber;
     await order.save();
+    invalidateInventoryCache();
+    invalidateOrdersCache();
 
     return NextResponse.json(order.toObject());
   } catch (error) {

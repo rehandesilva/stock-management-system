@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/mongodb';
 import Subcategory from '@/models/Subcategory';
 import Category from '@/models/Category';
 import { handleApiError } from '@/lib/api-utils';
+import { invalidateCategoryCache } from '@/lib/server-data';
 
 export async function GET(request: Request) {
   try {
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       categoryId: body.categoryId,
       name: body.name,
     });
+    invalidateCategoryCache();
 
     return NextResponse.json(subcategory, { status: 201 });
   } catch (error) {

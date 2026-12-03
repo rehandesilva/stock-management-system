@@ -9,7 +9,23 @@ export function handleApiError(error) {
   }
 
   if (error.code === 11000) {
-    const field = Object.keys(error.keyPattern || {})[0] || 'field';
+    const keys = Object.keys(error.keyPattern || {});
+    if (keys.includes('sizeName') || keys.includes('partNumber')) {
+      return NextResponse.json(
+        {
+          error:
+            'A model with this same name, part number, brand, and subcategory already exists.',
+        },
+        { status: 409 }
+      );
+    }
+    if (keys.includes('categoryId') && keys.includes('name')) {
+      return NextResponse.json(
+        { error: 'A subcategory with this name already exists in this category.' },
+        { status: 409 }
+      );
+    }
+    const field = keys[0] || 'field';
     return NextResponse.json(
       { error: `A record with this ${field} already exists.` },
       { status: 409 }

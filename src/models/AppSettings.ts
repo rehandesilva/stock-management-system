@@ -1,6 +1,19 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, Model, Document } from 'mongoose';
 
-const AppSettingsSchema = new mongoose.Schema(
+export interface IAppSettings extends Document {
+  key: string;
+  companyName: string;
+  currencyCode: string;
+  currencySymbol: string;
+  defaultMinStockLevel: number;
+  units: string[];
+  transactionReasons: string[];
+  locations: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const AppSettingsSchema = new Schema<IAppSettings>(
   {
     key: {
       type: String,
@@ -44,4 +57,8 @@ const AppSettingsSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.AppSettings || mongoose.model('AppSettings', AppSettingsSchema);
+const AppSettings: Model<IAppSettings> =
+  (mongoose.models.AppSettings as Model<IAppSettings>) ||
+  mongoose.model<IAppSettings>('AppSettings', AppSettingsSchema);
+
+export default AppSettings;

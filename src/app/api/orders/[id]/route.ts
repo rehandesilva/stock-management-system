@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import PurchaseOrder from '@/models/PurchaseOrder';
 import { handleApiError } from '@/lib/api-utils';
+import { invalidateOrdersCache } from '@/lib/server-data';
 
 export async function GET(
   _request: Request,
@@ -31,6 +32,7 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ error: 'Order record not found.' }, { status: 404 });
     }
+    invalidateOrdersCache();
     return NextResponse.json({ message: 'Order record deleted.' });
   } catch (error) {
     return handleApiError(error);

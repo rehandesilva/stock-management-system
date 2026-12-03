@@ -10,30 +10,102 @@ import type {
   VariantDTO,
 } from '@/types/inventory';
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+interface CacheEntry {
+  data: unknown;
+  expiresAt: number;
+}
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+const clientCache = new Map<string, CacheEntry>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function getStaleTime(url: string): number {
+  if (url.startsWith('/api/settings')) return 10 * 60 * 1000;
+  if (url.startsWith('/api/categories')) return 5 * 60 * 1000;
+  if (url.startsWith('/api/dashboard')) return 2 * 60 * 1000;
+  if (url.startsWith('/api/variants')) return 2 * 60 * 1000;
+  if (url.startsWith('/api/orders')) return 60 * 1000;
+  if (url.startsWith('/api/notifications')) return 60 * 1000;
+  return 30 * 1000;
+}
+
+export function invalidateClientCache(prefixes: string[] = ['/api/']) {
+  for (const key of clientCache.keys()) {
+    if (prefixes.some((prefix) => key.startsWith(prefix))) {
+      clientCache.delete(key);
+    }
   }
-  return data as T;
+}
+
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+
+  if (method === 'GET') {
+    const cached = clientCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data as T;
+    }
+
+    const existing = inFlightRequests.get(url);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+  }
+
+  const fetchPromise = (async () => {
+    const res = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+    }
+
+    if (method === 'GET') {
+      clientCache.set(url, {
+        data,
+        expiresAt: Date.now() + getStaleTime(url),
+      });
+    } else {
+      invalidateClientCache(['/api/']);
+    }
+
+    return data as T;
+  })();
+
+  if (method === 'GET') {
+    inFlightRequests.set(url, fetchPromise);
+    try {
+      return await fetchPromise;
+    } finally {
+      inFlightRequests.delete(url);
+    }
+  }
+
+  return fetchPromise;
 }
 
 export const api = {
-  getDashboard: () => request<DashboardSummaryDTO>('/api/dashboard'),
-  getNotifications: () => request<LowStockAlertDTO[]>('/api/notifications'),
+  getDashboard: (force = false) => {
+    if (force) invalidateClientCache(['/api/dashboard']);
+    return request<DashboardSummaryDTO>('/api/dashboard');
+  },
+  getNotifications: (force = false) => {
+    if (force) invalidateClientCache(['/api/notifications']);
+    return request<LowStockAlertDTO[]>('/api/notifications');
+  },
   getSettings: () => request<AppSettingsDTO>('/api/settings'),
   updateSettings: (payload: Partial<AppSettingsDTO>) =>
     request<AppSettingsDTO>('/api/settings', { method: 'PUT', body: JSON.stringify(payload) }),
 
-  getCategories: () => request<CategoryDTO[]>('/api/categories'),
+  getCategories: (force = false) => {
+    if (force) invalidateClientCache(['/api/categories']);
+    return request<CategoryDTO[]>('/api/categories');
+  },
   getCategoryDetail: (id: string) =>
     request<{ category: CategoryDTO; subcategories: SubcategoryDTO[]; variants: VariantDTO[] }>(
       `/api/categories/${id}`
@@ -68,10 +140,11 @@ export const api = {
   deleteCategory: (id: string) =>
     request<{ message: string }>(`/api/categories/${id}`, { method: 'DELETE' }),
 
-  getVariants: (params: { categoryId?: string; search?: string } = {}) => {
+  getVariants: (params: { categoryId?: string; search?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.categoryId) qs.set('categoryId', params.categoryId);
     if (params.search) qs.set('search', params.search);
+    if (params.limit) qs.set('limit', String(params.limit));
     const query = qs.toString();
     return request<VariantDTO[]>(`/api/variants${query ? `?${query}` : ''}`);
   },

@@ -2,20 +2,11 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import AppSettings from '@/models/AppSettings';
 import { handleApiError } from '@/lib/api-utils';
+import { getCachedSettings, invalidateSettingsCache } from '@/lib/server-data';
 
 export async function GET() {
   try {
-    await connectDB();
-    let settings = await AppSettings.findOne({ key: 'global' }).lean();
-    if (!settings) {
-      settings = await AppSettings.create({ key: 'global' });
-    } else if (settings.currencySymbol === '$' || settings.currencySymbol === 'Rs.') {
-      settings = await AppSettings.findOneAndUpdate(
-        { key: 'global' },
-        { $set: { currencySymbol: 'LKR' } },
-        { new: true }
-      ).lean();
-    }
+    const settings = await getCachedSettings();
     return NextResponse.json(settings);
   } catch (error) {
     return handleApiError(error);
@@ -49,6 +40,7 @@ export async function PUT(request) {
       { new: true, upsert: true, runValidators: true }
     ).lean();
 
+    invalidateSettingsCache();
     return NextResponse.json(settings);
   } catch (error) {
     return handleApiError(error);

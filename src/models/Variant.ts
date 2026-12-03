@@ -68,7 +68,13 @@ const VariantSchema = new Schema<IVariant>(
   { timestamps: true }
 );
 
-VariantSchema.index({ categoryId: 1, brand: 1, sizeName: 1 }, { unique: true });
+VariantSchema.index(
+  { categoryId: 1, subcategoryId: 1, brand: 1, sizeName: 1, partNumber: 1 },
+  { unique: true }
+);
+VariantSchema.index({ sizeName: 1 });
+VariantSchema.index({ partNumber: 1 });
+VariantSchema.index({ brand: 1 });
 
 if (mongoose.models.Variant) {
   delete mongoose.models.Variant;

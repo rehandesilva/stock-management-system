@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search as SearchIcon } from 'lucide-react';
+import { RefreshCw, Search as SearchIcon } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
 import type { VariantDTO } from '@/types/inventory';
@@ -18,51 +18,86 @@ function getStockStatus(current: number, min: number) {
 }
 
 export default function SearchPage() {
-  const { settings } = useAppContext();
+  const { settings, notify } = useAppContext();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<VariantDTO[]>([]);
+  const [allVariants, setAllVariants] = useState<VariantDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const currency = settings?.currencySymbol || 'LKR';
 
+  const loadVariants = async () => {
+    setLoading(true);
+    try {
+      const data = await api.getVariants();
+      setAllVariants(data);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to load models', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
-    const timer = setTimeout(() => {
-      api
-        .getVariants({ search: query.trim() })
-        .then((data) => {
-          if (active) setResults(data);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    }, 150);
+    api
+      .getVariants()
+      .then((data) => {
+        if (active) setAllVariants(data);
+      })
+      .catch((err) => {
+        if (active) notify(err instanceof Error ? err.message : 'Failed to load models', 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
-      clearTimeout(timer);
     };
-  }, [query]);
+  }, [notify]);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return allVariants;
+    return allVariants.filter(
+      (v) =>
+        v.sizeName.toLowerCase().includes(q) ||
+        (v.partNumber || '').toLowerCase().includes(q) ||
+        (v.brand || '').toLowerCase().includes(q) ||
+        (v.category?.name || '').toLowerCase().includes(q)
+    );
+  }, [allVariants, query]);
 
   return (
     <div className="space-y-4">
       <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
-        <h1 className="text-2xl font-bold tracking-tight">Search</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight">Search</h1>
+          <button
+            type="button"
+            onClick={loadVariants}
+            disabled={loading}
+            className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors disabled:opacity-50"
+            aria-label="Refresh models"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
         <div className="relative">
           <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search models, part numbers, or brands..."
+            placeholder="Search models, part numbers, brands, or categories..."
             className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none"
           />
         </div>
       </div>
 
       <div className="px-4 lg:px-0">
-        {loading && results.length === 0 ? (
+        {loading && allVariants.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500">
-            Searching...
+            Loading models...
           </div>
         ) : results.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500">

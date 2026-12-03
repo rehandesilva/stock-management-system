@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/mongodb';
 import Variant from '@/models/Variant';
 import StockTransaction from '@/models/StockTransaction';
 import { handleApiError } from '@/lib/api-utils';
+import { invalidateInventoryCache } from '@/lib/server-data';
 
 export async function GET(request: Request) {
   try {
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     }
 
     const transactions = await StockTransaction.find(query)
+      .select('variantId type quantity previousStock newStock date note invoiceNumber customerName createdAt')
       .sort({ date: -1, createdAt: -1 })
       .limit(limit)
       .lean();
@@ -99,6 +101,7 @@ export async function POST(request: Request) {
       customerName: type === 'OUT' ? String(customerName || cleanNote).trim() : '',
     });
 
+    invalidateInventoryCache();
     return NextResponse.json(
       {
         transaction,

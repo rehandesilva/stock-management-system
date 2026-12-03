@@ -1,6 +1,3 @@
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-
 export interface OrderPdfItem {
   categoryName: string;
   sizeName: string;
@@ -10,7 +7,7 @@ export interface OrderPdfItem {
   currentStock?: number;
 }
 
-export function generateOrderPdf({
+export async function generateOrderPdf({
   storeName,
   companyName,
   date,
@@ -23,6 +20,11 @@ export function generateOrderPdf({
   invoiceNumber?: string;
   items: OrderPdfItem[];
 }) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
   const doc = new jsPDF();
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
 
@@ -77,7 +79,7 @@ export async function shareOrderPdfWhatsApp({
   invoiceNumber?: string;
   items: OrderPdfItem[];
 }): Promise<'shared' | 'downloaded'> {
-  const { doc, filename, totalQty } = generateOrderPdf({
+  const { doc, filename, totalQty } = await generateOrderPdf({
     storeName,
     companyName,
     date,

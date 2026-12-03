@@ -4,39 +4,19 @@ import Category from '@/models/Category';
 import Subcategory from '@/models/Subcategory';
 import Variant from '@/models/Variant';
 import { handleApiError } from '@/lib/api-utils';
+import { getCachedCategoryDetail, invalidateCategoryCache } from '@/lib/server-data';
 
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectDB();
     const { id } = await params;
-    const category = await Category.findById(id).lean();
-    if (!category) {
+    const detail = await getCachedCategoryDetail(id);
+    if (!detail) {
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
-    const [subcategories, rawVariants] = await Promise.all([
-      Subcategory.find({ categoryId: id }).sort({ name: 1 }).lean(),
-      Variant.find({ categoryId: id })
-        .populate('subcategoryId', 'name')
-        .sort({ sizeName: 1 })
-        .lean(),
-    ]);
-
-    const variants = rawVariants.map((v) => ({
-      ...v,
-      subcategory:
-        typeof v.subcategoryId === 'object' && v.subcategoryId !== null ? v.subcategoryId : null,
-      subcategoryId:
-        typeof v.subcategoryId === 'object' && v.subcategoryId !== null
-          ? String((v.subcategoryId as { _id: unknown })._id)
-          : v.subcategoryId
-          ? String(v.subcategoryId)
-          : null,
-    }));
-
-    return NextResponse.json({ category, subcategories, variants });
+    return NextResponse.json(detail);
   } catch (error) {
     return handleApiError(error);
   }
@@ -65,6 +45,7 @@ export async function PUT(
     if (!updated) {
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
+    invalidateCategoryCache();
     return NextResponse.json(updated);
   } catch (error) {
     return handleApiError(error);
@@ -92,6 +73,7 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
+    invalidateCategoryCache();
     return NextResponse.json({ message: 'Category deleted.' });
   } catch (error) {
     return handleApiError(error);

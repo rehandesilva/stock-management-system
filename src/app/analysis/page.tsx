@@ -239,9 +239,9 @@ export default function AnalysisPage() {
     }
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     if (selectedItems.length === 0) return;
-    const { doc, filename } = generateOrderPdf({
+    const { doc, filename } = await generateOrderPdf({
       storeName: settings?.companyName || 'Workshop Stock',
       date: new Date().toISOString().slice(0, 10),
       items: selectedItems.map((i) => ({ ...i, qty: i.orderQty })),

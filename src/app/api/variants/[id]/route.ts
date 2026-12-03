@@ -5,6 +5,7 @@ import StockTransaction from '@/models/StockTransaction';
 import '@/models/Category';
 import '@/models/Subcategory';
 import { handleApiError } from '@/lib/api-utils';
+import { invalidateInventoryCache } from '@/lib/server-data';
 
 export async function GET(
   _request: Request,
@@ -94,6 +95,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Size / variant not found.' }, { status: 404 });
     }
 
+    invalidateInventoryCache();
     return NextResponse.json({
       variant: updated,
       isLowStock: updated.currentStock <= updated.minStockCount,
@@ -117,6 +119,7 @@ export async function DELETE(
     }
 
     await StockTransaction.deleteMany({ variantId: id });
+    invalidateInventoryCache();
     return NextResponse.json({ message: 'Size / variant and its history deleted.' });
   } catch (error) {
     return handleApiError(error);

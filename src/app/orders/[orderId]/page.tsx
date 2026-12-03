@@ -80,9 +80,9 @@ export default function OrderDetailPage() {
     };
   }, [orderId, notify]);
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     if (!order) return;
-    const { doc, filename } = generateOrderPdf({
+    const { doc, filename } = await generateOrderPdf({
       storeName: settings?.companyName || 'Workshop Stock',
       companyName: order.companyName,
       date: order.orderDate,

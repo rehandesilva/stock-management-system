@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import PurchaseOrder from '@/models/PurchaseOrder';
 import { handleApiError } from '@/lib/api-utils';
+import { getCachedOrders, invalidateOrdersCache } from '@/lib/server-data';
 
 export async function GET() {
   try {
-    await connectDB();
-    const orders = await PurchaseOrder.find().sort({ createdAt: -1 }).lean();
+    const orders = await getCachedOrders();
     return NextResponse.json(orders);
   } catch (error) {
     return handleApiError(error);
@@ -64,6 +64,7 @@ export async function POST(request: Request) {
       items: formattedItems,
     });
 
+    invalidateOrdersCache();
     return NextResponse.json(order, { status: 201 });
   } catch (error) {
     return handleApiError(error);

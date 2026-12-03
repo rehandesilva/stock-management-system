@@ -11,8 +11,12 @@ export async function connectDB() {
     );
   }
 
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  if (mongoose.connection.readyState === 0) {
+    cached.conn = null;
   }
 
   if (!cached.promise) {
@@ -20,7 +24,12 @@ export async function connectDB() {
     cached.promise = mongoose
       .connect(uri, {
         bufferCommands: false,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        maxIdleTimeMS: 10000,
         serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 20000,
+        connectTimeoutMS: 5000,
       })
       .then((mongooseInstance) => mongooseInstance);
   }
@@ -29,6 +38,7 @@ export async function connectDB() {
     cached.conn = await cached.promise;
   } catch (err) {
     cached.promise = null;
+    cached.conn = null;
     throw err;
   }
 

@@ -4,38 +4,19 @@ import Variant from '@/models/Variant';
 import Category from '@/models/Category';
 import StockTransaction from '@/models/StockTransaction';
 import { handleApiError } from '@/lib/api-utils';
+import { getCachedVariants, invalidateInventoryCache } from '@/lib/server-data';
+
+let indexesSynced = false;
 
 export async function GET(request: Request) {
   try {
-    await connectDB();
     const { searchParams } = new URL(request.url);
-    const categoryId = searchParams.get('categoryId')?.trim();
-    const search = searchParams.get('search')?.trim();
+    const categoryId = searchParams.get('categoryId')?.trim() || '';
+    const search = searchParams.get('search')?.trim() || '';
+    const limit = Number(searchParams.get('limit') || 200);
 
-    const query: Record<string, unknown> = {};
-    if (categoryId) {
-      query.categoryId = categoryId;
-    }
-    if (search) {
-      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      query.$or = [{ sizeName: regex }, { brand: regex }, { partNumber: regex }];
-    }
-
-    const variants = await Variant.find(query)
-      .populate('categoryId', 'name imageUrl color')
-      .sort({ sizeName: 1 })
-      .lean();
-
-    const formatted = variants.map((v) => ({
-      ...v,
-      category: typeof v.categoryId === 'object' ? v.categoryId : undefined,
-      categoryId:
-        typeof v.categoryId === 'object' && v.categoryId !== null
-          ? String((v.categoryId as { _id: unknown })._id)
-          : String(v.categoryId),
-    }));
-
-    return NextResponse.json(formatted);
+    const variants = await getCachedVariants({ categoryId, search, limit });
+    return NextResponse.json(variants);
   } catch (error) {
     return handleApiError(error);
   }
@@ -44,6 +25,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     await connectDB();
+    if (!indexesSynced) {
+      await Variant.syncIndexes();
+      indexesSynced = true;
+    }
     const body = await request.json();
 
     const categoryExists = await Category.exists({ _id: body.categoryId });
@@ -91,6 +76,7 @@ export async function POST(request: Request) {
       });
     }
 
+    invalidateInventoryCache();
     return NextResponse.json(variant, { status: 201 });
   } catch (error) {
     return handleApiError(error);
