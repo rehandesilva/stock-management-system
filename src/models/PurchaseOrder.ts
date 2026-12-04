@@ -18,6 +18,11 @@ export interface IPurchaseOrder extends Document {
   status: 'PENDING' | 'RESTOCKED';
   restockDate: string;
   invoiceNumber: string;
+  paymentRecorded: boolean;
+  paymentDate: string;
+  paymentMethod: 'Cash' | 'Online' | 'Cheque' | '';
+  paymentAmount: number;
+  paymentReference: string;
   items: IPurchaseOrderItem[];
   createdAt: Date;
   updatedAt: Date;
@@ -90,6 +95,29 @@ const PurchaseOrderSchema = new Schema<IPurchaseOrder>(
       default: '',
     },
     invoiceNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    paymentRecorded: {
+      type: Boolean,
+      default: false,
+    },
+    paymentDate: {
+      type: String,
+      default: '',
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['', 'Cash', 'Online', 'Cheque'],
+      default: '',
+    },
+    paymentAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    paymentReference: {
       type: String,
       trim: true,
       default: '',

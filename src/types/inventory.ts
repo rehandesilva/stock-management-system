@@ -44,7 +44,7 @@ export interface VariantDTO {
   updatedAt?: string;
 }
 
-export type TransactionType = 'IN' | 'OUT';
+export type TransactionType = 'IN' | 'OUT' | 'RETURN';
 
 export interface StockTransactionDTO {
   _id: string;
@@ -53,6 +53,7 @@ export interface StockTransactionDTO {
   quantity: number;
   previousStock: number;
   newStock: number;
+  stockAdjusted?: boolean;
   date: string;
   note?: string;
   invoiceNumber?: string;
@@ -131,6 +132,8 @@ export interface PurchaseOrderItemDTO {
   arrived: boolean;
 }
 
+export type PaymentMethod = 'Cash' | 'Online' | 'Cheque';
+
 export interface PurchaseOrderDTO {
   _id: string;
   companyName: string;
@@ -138,7 +141,33 @@ export interface PurchaseOrderDTO {
   status: 'PENDING' | 'RESTOCKED';
   restockDate?: string;
   invoiceNumber?: string;
+  paymentRecorded?: boolean;
+  paymentDate?: string;
+  paymentMethod?: PaymentMethod | '';
+  paymentAmount?: number;
+  paymentReference?: string;
   items: PurchaseOrderItemDTO[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ReturnRecordItemDTO {
+  variantId: string;
+  categoryId?: string;
+  categoryName: string;
+  sizeName: string;
+  partNumber?: string;
+  brand?: string;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+}
+
+export interface ReturnRecordDTO {
+  _id: string;
+  returnDate: string;
+  stockReduced: boolean;
+  note?: string;
+  items: ReturnRecordItemDTO[];
+  createdAt: string;
 }

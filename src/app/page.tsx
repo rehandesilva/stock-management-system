@@ -19,20 +19,44 @@ function getStockStatus(current: number, min: number) {
 }
 
 export default function HomePage() {
-  const { settings } = useAppContext();
+  const { settings, notify } = useAppContext();
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [variants, setVariants] = useState<VariantDTO[]>([]);
   const [variantsLoaded, setVariantsLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const currency = settings?.currencySymbol || 'LKR';
+
+  const loadCategories = async (force = false) => {
+    setLoading(true);
+    setFetchError('');
+    try {
+      const cats = await api.getCategories(force);
+      setCategories(cats);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load categories from database';
+      setFetchError(msg);
+      notify(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
     api
       .getCategories()
       .then((cats) => {
-        if (active) setCategories(cats);
+        if (!active) return;
+        setFetchError('');
+        setCategories(cats);
+      })
+      .catch((err) => {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : 'Failed to load categories from database';
+        setFetchError(msg);
+        notify(msg, 'error');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -40,7 +64,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (!searchQuery.trim() || variantsLoaded) return;
@@ -226,6 +250,17 @@ export default function HomePage() {
         ) : loading && categories.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 shadow-xs">
             Loading categories...
+          </div>
+        ) : fetchError && categories.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 text-center space-y-3 shadow-xs border border-rose-200">
+            <p className="text-sm font-medium text-rose-700">{fetchError}</p>
+            <button
+              type="button"
+              onClick={() => loadCategories(true)}
+              className="inline-flex items-center px-4 py-2 rounded-xl bg-[#d97706] text-white text-sm font-semibold"
+            >
+              Retry
+            </button>
           </div>
         ) : categories.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center space-y-3 shadow-xs">

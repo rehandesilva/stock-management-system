@@ -6,6 +6,7 @@ import Subcategory from '@/models/Subcategory';
 import Variant from '@/models/Variant';
 import StockTransaction from '@/models/StockTransaction';
 import PurchaseOrder from '@/models/PurchaseOrder';
+import ReturnRecord from '@/models/ReturnRecord';
 
 export const CACHE_TAGS = {
   CATEGORIES: 'categories',
@@ -13,6 +14,7 @@ export const CACHE_TAGS = {
   DASHBOARD: 'dashboard',
   NOTIFICATIONS: 'notifications',
   ORDERS: 'orders',
+  RETURNS: 'returns',
   SETTINGS: 'settings',
 } as const;
 
@@ -40,6 +42,10 @@ export function invalidateInventoryCache() {
 
 export function invalidateOrdersCache() {
   revalidateTag(CACHE_TAGS.ORDERS, { expire: 0 });
+}
+
+export function invalidateReturnsCache() {
+  revalidateTag(CACHE_TAGS.RETURNS, { expire: 0 });
 }
 
 export const getCachedSettings = unstable_cache(
@@ -415,7 +421,9 @@ export const getCachedOrders = unstable_cache(
   async () => {
     await connectDB();
     const orders = await PurchaseOrder.find()
-      .select('companyName orderDate status restockDate invoiceNumber items createdAt')
+      .select(
+        'companyName orderDate status restockDate invoiceNumber paymentRecorded paymentDate paymentMethod paymentAmount items createdAt'
+      )
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
@@ -423,4 +431,18 @@ export const getCachedOrders = unstable_cache(
   },
   ['orders-list'],
   { revalidate: 120, tags: [CACHE_TAGS.ORDERS] }
+);
+
+export const getCachedReturns = unstable_cache(
+  async () => {
+    await connectDB();
+    const returns = await ReturnRecord.find()
+      .select('returnDate stockReduced note items createdAt')
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+    return serialize(returns);
+  },
+  ['returns-list'],
+  { revalidate: 120, tags: [CACHE_TAGS.RETURNS] }
 );

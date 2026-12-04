@@ -3,7 +3,9 @@ import type {
   CategoryDTO,
   DashboardSummaryDTO,
   LowStockAlertDTO,
+  PaymentMethod,
   PurchaseOrderDTO,
+  ReturnRecordDTO,
   StockTransactionDTO,
   SubcategoryDTO,
   TransactionType,
@@ -230,4 +232,47 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  recordOrderPayment: (
+    id: string,
+    payload: {
+      paymentDate: string;
+      paymentMethod: PaymentMethod;
+      paymentAmount: number;
+      paymentReference?: string;
+    }
+  ) =>
+    request<PurchaseOrderDTO>(`/api/orders/${id}/payment`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getReturns: () => request<ReturnRecordDTO[]>('/api/returns'),
+  createReturn: (payload: {
+    returnDate: string;
+    stockReduced: boolean;
+    note?: string;
+    items: Array<{ variantId: string; quantity: number }>;
+  }) => request<ReturnRecordDTO>('/api/returns', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getBackupStatus: () =>
+    request<{
+      configured: boolean;
+      connected: boolean;
+      database?: string;
+      lastBackup: {
+        createdAt: string;
+        totalDocuments: number;
+        counts: Record<string, number>;
+      } | null;
+      error?: string;
+    }>('/api/backup'),
+  runBackup: () =>
+    request<{
+      message: string;
+      lastBackup: {
+        createdAt: string;
+        totalDocuments: number;
+        counts: Record<string, number>;
+      };
+    }>('/api/backup', { method: 'POST' }),
 };

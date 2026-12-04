@@ -3,7 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, BarChart3, Printer, Settings, AlertTriangle, Database } from 'lucide-react';
+import {
+  Home,
+  Search,
+  BarChart3,
+  Printer,
+  Settings,
+  AlertTriangle,
+  Database,
+} from 'lucide-react';
 import { useAppContext } from './AppContext';
 
 const NAV_ITEMS = [
@@ -21,6 +29,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isNavActive = (href: string) => {
     if (href === '/') {
       return pathname === '/' || pathname.startsWith('/inventory');
+    }
+    if (href === '/analysis') {
+      return pathname.startsWith('/analysis') || pathname.startsWith('/returns');
     }
     return pathname.startsWith(href);
   };

@@ -17,12 +17,12 @@ export async function GET(request: Request) {
     if (variantId) {
       query.variantId = variantId;
     }
-    if (type && (type === 'IN' || type === 'OUT')) {
+    if (type && (type === 'IN' || type === 'OUT' || type === 'RETURN')) {
       query.type = type;
     }
 
     const transactions = await StockTransaction.find(query)
-      .select('variantId type quantity previousStock newStock date note invoiceNumber customerName createdAt')
+      .select('variantId type quantity previousStock newStock stockAdjusted date note invoiceNumber customerName createdAt')
       .sort({ date: -1, createdAt: -1 })
       .limit(limit)
       .lean();

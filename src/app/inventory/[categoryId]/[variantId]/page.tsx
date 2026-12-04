@@ -306,6 +306,7 @@ export default function VariantDetailPage() {
                 { value: '' as const, label: 'All' },
                 { value: 'IN' as const, label: 'In' },
                 { value: 'OUT' as const, label: 'Out' },
+                { value: 'RETURN' as const, label: 'Return' },
               ].map((opt) => (
                 <button
                   key={opt.label}
@@ -333,19 +334,34 @@ export default function VariantDetailPage() {
             <div className="divide-y divide-slate-200/70">
               {transactions.map((tx) => {
                 const isIn = tx.type === 'IN';
+                const isReturn = tx.type === 'RETURN';
                 const displayNote =
                   tx.note || (isIn ? tx.invoiceNumber : tx.customerName) || '—';
                 return (
                   <div key={tx._id} className="py-3 flex items-center gap-3 text-sm">
                     <span
                       className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                        isIn ? 'bg-[#10a352]' : 'bg-[#d93644]'
+                        isIn
+                          ? 'bg-[#10a352]'
+                          : isReturn
+                          ? 'bg-indigo-600'
+                          : 'bg-[#d93644]'
                       }`}
                     />
-                    <span className="font-bold text-slate-900 w-10 shrink-0">
-                      {isIn ? '+' : '−'}
-                      {tx.quantity}
+                    <span className="font-bold text-slate-900 shrink-0 min-w-10">
+                      {isIn
+                        ? `+${tx.quantity}`
+                        : isReturn
+                        ? tx.stockAdjusted
+                          ? `−${tx.quantity}`
+                          : `${tx.quantity}`
+                        : `−${tx.quantity}`}
                     </span>
+                    {isReturn && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-700 shrink-0">
+                        Return
+                      </span>
+                    )}
                     <span className="text-slate-500 shrink-0">{tx.date}</span>
                     <span className="text-slate-400">·</span>
                     <span className="text-slate-600 truncate">{displayNote}</span>

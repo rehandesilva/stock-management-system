@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Edit2, Plus, Save, Trash2, X } from 'lucide-react';
+import { CloudUpload, Database, Edit2, Plus, Save, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
@@ -116,6 +116,19 @@ export default function SettingsPage() {
   const [savingSub, setSavingSub] = useState(false);
   const [subError, setSubError] = useState('');
 
+  const [backupStatus, setBackupStatus] = useState<{
+    configured: boolean;
+    connected: boolean;
+    database?: string;
+    lastBackup: {
+      createdAt: string;
+      totalDocuments: number;
+      counts: Record<string, number>;
+    } | null;
+    error?: string;
+  } | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+
   const loadCategories = useCallback(async () => {
     setLoadingCats(true);
     try {
@@ -128,10 +141,11 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    api
-      .getCategories()
-      .then((data) => {
-        if (active) setCategories(data);
+    Promise.all([api.getCategories(), api.getBackupStatus().catch(() => null)])
+      .then(([data, backup]) => {
+        if (!active) return;
+        setCategories(data);
+        if (backup) setBackupStatus(backup);
       })
       .finally(() => {
         if (active) setLoadingCats(false);
@@ -140,6 +154,20 @@ export default function SettingsPage() {
       active = false;
     };
   }, []);
+
+  const handleRunBackup = async () => {
+    setBackingUp(true);
+    try {
+      const res = await api.runBackup();
+      notify(res.message, 'success');
+      const updated = await api.getBackupStatus();
+      setBackupStatus(updated);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Backup failed', 'error');
+    } finally {
+      setBackingUp(false);
+    }
+  };
 
   const openCreate = () => {
     setCatError('');
@@ -366,12 +394,76 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 space-y-5">
           <SettingsForm
             key={settings?._id || 'initial'}
             initialSettings={settings}
             onSaved={refreshGlobal}
           />
+
+          <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <Database className="w-4 h-4 text-[#d97706]" />
+                  Database Backup
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Sync primary database to your secondary backup MongoDB
+                </p>
+              </div>
+              {backupStatus && (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                    backupStatus.connected
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  {backupStatus.connected
+                    ? 'Connected'
+                    : backupStatus.configured
+                    ? 'Disconnected'
+                    : 'Not Set'}
+                </span>
+              )}
+            </div>
+
+            {backupStatus?.error && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                {backupStatus.error}
+              </div>
+            )}
+
+            {backupStatus?.lastBackup && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <p className="text-slate-600">
+                  Last backup:{' '}
+                  <span className="font-semibold text-slate-900">
+                    {new Date(backupStatus.lastBackup.createdAt).toLocaleString()}
+                  </span>
+                </p>
+                <p className="text-slate-600">
+                  Total documents backed up:{' '}
+                  <span className="font-semibold text-slate-900">
+                    {backupStatus.lastBackup.totalDocuments}
+                  </span>
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleRunBackup}
+                disabled={backingUp || !backupStatus?.configured}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-sm font-semibold disabled:opacity-50"
+              >
+                <CloudUpload className="w-4 h-4" />
+                {backingUp ? 'Backing up...' : 'Backup Now'}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

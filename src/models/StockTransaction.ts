@@ -2,10 +2,11 @@ import mongoose, { Schema, Model, Document, Types } from 'mongoose';
 
 export interface IStockTransaction extends Document {
   variantId: Types.ObjectId;
-  type: 'IN' | 'OUT';
+  type: 'IN' | 'OUT' | 'RETURN';
   quantity: number;
   previousStock: number;
   newStock: number;
+  stockAdjusted: boolean;
   date: string;
   note?: string;
   invoiceNumber?: string;
@@ -24,7 +25,7 @@ const StockTransactionSchema = new Schema<IStockTransaction>(
     },
     type: {
       type: String,
-      enum: ['IN', 'OUT'],
+      enum: ['IN', 'OUT', 'RETURN'],
       required: [true, 'Transaction type is required'],
     },
     quantity: {
@@ -39,6 +40,10 @@ const StockTransactionSchema = new Schema<IStockTransaction>(
     newStock: {
       type: Number,
       required: true,
+    },
+    stockAdjusted: {
+      type: Boolean,
+      default: true,
     },
     date: {
       type: String,
