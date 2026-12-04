@@ -1,5 +1,6 @@
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { connectDB } from '@/lib/mongodb';
+import { scheduleAutoBackup } from '@/lib/backup-sync';
 import AppSettings from '@/models/AppSettings';
 import Category from '@/models/Category';
 import Subcategory from '@/models/Subcategory';
@@ -24,6 +25,7 @@ function serialize<T>(data: T): T {
 
 export function invalidateSettingsCache() {
   revalidateTag(CACHE_TAGS.SETTINGS, { expire: 0 });
+  scheduleAutoBackup();
 }
 
 export function invalidateCategoryCache() {
@@ -31,6 +33,7 @@ export function invalidateCategoryCache() {
   revalidateTag(CACHE_TAGS.DASHBOARD, { expire: 0 });
   revalidateTag(CACHE_TAGS.VARIANTS, { expire: 0 });
   revalidateTag(CACHE_TAGS.NOTIFICATIONS, { expire: 0 });
+  scheduleAutoBackup();
 }
 
 export function invalidateInventoryCache() {
@@ -38,14 +41,17 @@ export function invalidateInventoryCache() {
   revalidateTag(CACHE_TAGS.CATEGORIES, { expire: 0 });
   revalidateTag(CACHE_TAGS.DASHBOARD, { expire: 0 });
   revalidateTag(CACHE_TAGS.NOTIFICATIONS, { expire: 0 });
+  scheduleAutoBackup();
 }
 
 export function invalidateOrdersCache() {
   revalidateTag(CACHE_TAGS.ORDERS, { expire: 0 });
+  scheduleAutoBackup();
 }
 
 export function invalidateReturnsCache() {
   revalidateTag(CACHE_TAGS.RETURNS, { expire: 0 });
+  scheduleAutoBackup();
 }
 
 export const getCachedSettings = unstable_cache(
@@ -159,8 +165,8 @@ export async function getCachedCategoryDetail(categoryId: string) {
           typeof v.subcategoryId === 'object' && v.subcategoryId !== null
             ? String((v.subcategoryId as { _id: unknown })._id)
             : v.subcategoryId
-            ? String(v.subcategoryId)
-            : null,
+              ? String(v.subcategoryId)
+              : null,
       }));
 
       return serialize({ category, subcategories, variants });

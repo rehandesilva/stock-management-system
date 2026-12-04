@@ -409,7 +409,7 @@ export default function SettingsPage() {
                   Database Backup
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Sync primary database to your secondary backup MongoDB
+                  Automatically syncs every change to your backup MongoDB
                 </p>
               </div>
               {backupStatus && (
