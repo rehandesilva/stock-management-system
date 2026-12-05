@@ -10,7 +10,6 @@ import {
   Printer,
   Settings,
   AlertTriangle,
-  Database,
 } from 'lucide-react';
 import { useAppContext } from './AppContext';
 
@@ -44,14 +43,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="w-10 h-10 rounded-xl bg-[#d97706] text-white font-bold flex items-center justify-center text-sm shrink-0">
               SM
             </div>
-            <div className="min-w-0">
-              <p className="font-bold text-sm truncate">
-                {settings?.companyName || 'StockFlow'}
-              </p>
-              <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                <Database className="w-3 h-3" />
-                {dbError ? 'Disconnected' : 'MongoDB Live'}
-              </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="font-bold text-sm truncate">
+                  {settings?.companyName || 'Siriman Motor Works'}
+                </p>
+                <span
+                  className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${
+                    dbError
+                      ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]'
+                      : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]'
+                  }`}
+                  title={dbError ? 'Disconnected' : 'Connected'}
+                  aria-label={dbError ? 'Database disconnected' : 'Database connected'}
+                />
+              </div>
             </div>
           </Link>
         </div>

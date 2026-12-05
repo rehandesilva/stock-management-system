@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from './Modal';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { api } from '@/lib/api-client';
 import { useAppContext } from './AppContext';
 import type { CategoryDTO } from '@/types/inventory';
@@ -25,6 +26,8 @@ export default function CategoryCardsGrid({
   const [form, setForm] = useState({ name: '', description: '', color: '#6366f1', imageUrl: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<CategoryDTO | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const openCreate = () => {
     setError('');
@@ -47,16 +50,24 @@ export default function CategoryCardsGrid({
     setModalOpen(true);
   };
 
-  const handleDelete = async (e: React.MouseEvent, cat: CategoryDTO) => {
+  const handleDelete = (e: React.MouseEvent, cat: CategoryDTO) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+    setDeleteTarget(cat);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.deleteCategory(cat._id);
-      notify(`Category "${cat.name}" deleted.`, 'success');
+      await api.deleteCategory(deleteTarget._id);
+      notify(`Category "${deleteTarget.name}" deleted.`, 'success');
+      setDeleteTarget(null);
       await Promise.all([onReload(), refreshGlobal()]);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to delete category', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -232,6 +243,14 @@ export default function CategoryCardsGrid({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget?.name}
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

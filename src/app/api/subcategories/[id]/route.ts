@@ -38,7 +38,14 @@ export async function DELETE(
     await connectDB();
     const { id } = await params;
 
-    await Variant.updateMany({ subcategoryId: id }, { $set: { subcategoryId: null } });
+    const updateResult = await Variant.updateMany(
+      { subcategoryId: id },
+      { $set: { subcategoryId: null } }
+    );
+    console.log('[API][variants] DELETE /api/subcategories/[id] -> Variant.updateMany', {
+      subcategoryId: id,
+      modifiedCount: updateResult.modifiedCount,
+    });
 
     const deleted = await Subcategory.findByIdAndDelete(id).lean();
     if (!deleted) {

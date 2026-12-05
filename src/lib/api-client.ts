@@ -38,6 +38,49 @@ export function invalidateClientCache(prefixes: string[] = ['/api/']) {
   }
 }
 
+export function seedClientCache(url: string, data: unknown) {
+  if (!clientCache.has(url)) {
+    clientCache.set(url, {
+      data,
+      expiresAt: Date.now() + getStaleTime(url),
+    });
+  }
+}
+
+function getInvalidationPrefixes(url: string): string[] {
+  if (url.startsWith('/api/settings')) return ['/api/settings'];
+  if (url.startsWith('/api/backup')) return ['/api/backup'];
+  if (url.startsWith('/api/categories') || url.startsWith('/api/subcategories')) {
+    return ['/api/categories', '/api/variants', '/api/dashboard', '/api/notifications'];
+  }
+  if (url.startsWith('/api/variants')) {
+    return ['/api/variants', '/api/categories', '/api/dashboard', '/api/notifications'];
+  }
+  if (url.startsWith('/api/transactions')) {
+    return [
+      '/api/transactions',
+      '/api/variants',
+      '/api/categories',
+      '/api/dashboard',
+      '/api/notifications',
+    ];
+  }
+  if (url.startsWith('/api/orders')) {
+    return ['/api/orders', '/api/variants', '/api/categories', '/api/dashboard', '/api/notifications'];
+  }
+  if (url.startsWith('/api/returns')) {
+    return [
+      '/api/returns',
+      '/api/transactions',
+      '/api/variants',
+      '/api/categories',
+      '/api/dashboard',
+      '/api/notifications',
+    ];
+  }
+  return ['/api/'];
+}
+
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
 
@@ -73,7 +116,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
         expiresAt: Date.now() + getStaleTime(url),
       });
     } else {
-      invalidateClientCache(['/api/']);
+      invalidateClientCache(getInvalidationPrefixes(url));
     }
 
     return data as T;
@@ -142,7 +185,11 @@ export const api = {
   deleteCategory: (id: string) =>
     request<{ message: string }>(`/api/categories/${id}`, { method: 'DELETE' }),
 
-  getVariants: (params: { categoryId?: string; search?: string; limit?: number } = {}) => {
+  getVariants: (
+    params: { categoryId?: string; search?: string; limit?: number } = {},
+    force = false
+  ) => {
+    if (force) invalidateClientCache(['/api/variants']);
     const qs = new URLSearchParams();
     if (params.categoryId) qs.set('categoryId', params.categoryId);
     if (params.search) qs.set('search', params.search);

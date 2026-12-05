@@ -6,8 +6,6 @@ import StockTransaction from '@/models/StockTransaction';
 import { handleApiError } from '@/lib/api-utils';
 import { getCachedVariants, invalidateInventoryCache } from '@/lib/server-data';
 
-let indexesSynced = false;
-
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -16,6 +14,12 @@ export async function GET(request: Request) {
     const limit = Number(searchParams.get('limit') || 200);
 
     const variants = await getCachedVariants({ categoryId, search, limit });
+    console.log('[API][variants] GET /api/variants', {
+      categoryId: categoryId || null,
+      search: search || null,
+      limit,
+      count: variants.length,
+    });
     return NextResponse.json(variants);
   } catch (error) {
     return handleApiError(error);
@@ -25,10 +29,6 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     await connectDB();
-    if (!indexesSynced) {
-      await Variant.syncIndexes();
-      indexesSynced = true;
-    }
     const body = await request.json();
 
     const categoryExists = await Category.exists({ _id: body.categoryId });
@@ -59,6 +59,12 @@ export async function POST(request: Request) {
       unitPrice,
       currentStock: initialStock,
       minStockCount: minStock,
+    });
+    console.log('[API][variants] POST /api/variants -> Variant.create', {
+      variantId: String(variant._id),
+      categoryId: body.categoryId,
+      sizeName: variant.sizeName,
+      currentStock: variant.currentStock,
     });
 
     if (initialStock > 0) {

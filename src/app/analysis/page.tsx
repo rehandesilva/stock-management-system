@@ -9,6 +9,7 @@ import {
   Flame,
   Layers,
   Package,
+  Plus,
   RotateCcw,
   Save,
   Search,
@@ -18,7 +19,7 @@ import { api } from '@/lib/api-client';
 import { generateOrderPdf, shareOrderPdfWhatsApp } from '@/lib/order-pdf';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
-import type { DashboardSummaryDTO, PurchaseOrderDTO } from '@/types/inventory';
+import type { DashboardSummaryDTO, PurchaseOrderDTO, VariantDTO } from '@/types/inventory';
 
 interface SelectableItem {
   variantId: string;
@@ -35,6 +36,9 @@ export default function AnalysisPage() {
   const { settings, notify } = useAppContext();
   const [data, setData] = useState<DashboardSummaryDTO | null>(null);
   const [orders, setOrders] = useState<PurchaseOrderDTO[]>([]);
+  const [allVariants, setAllVariants] = useState<VariantDTO[]>([]);
+  const [showAllItems, setShowAllItems] = useState(false);
+  const [loadingAllItems, setLoadingAllItems] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [orderCounts, setOrderCounts] = useState<Record<string, string>>({});
@@ -84,6 +88,52 @@ export default function AnalysisPage() {
 
   const allFastMoving = useMemo(() => data?.fastMovingItems || [], [data]);
   const allLowStock = useMemo(() => data?.lowStockAlerts || [], [data]);
+
+  const allItemsMapped = useMemo<SelectableItem[]>(
+    () =>
+      allVariants.map((v) => ({
+        variantId: v._id,
+        categoryId: v.categoryId,
+        categoryName: v.category?.name || 'Unknown',
+        sizeName: v.sizeName,
+        partNumber: v.partNumber,
+        brand: v.brand,
+        currentStock: v.currentStock,
+        minStockCount: v.minStockCount,
+      })),
+    [allVariants]
+  );
+
+  const filteredAllItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allItemsMapped;
+    return allItemsMapped.filter(
+      (item) =>
+        item.sizeName.toLowerCase().includes(q) ||
+        item.categoryName.toLowerCase().includes(q) ||
+        (item.brand || '').toLowerCase().includes(q) ||
+        (item.partNumber || '').toLowerCase().includes(q)
+    );
+  }, [allItemsMapped, searchQuery]);
+
+  const handleToggleAllItems = async () => {
+    if (showAllItems) {
+      setShowAllItems(false);
+      return;
+    }
+    setShowAllItems(true);
+    if (allVariants.length === 0) {
+      setLoadingAllItems(true);
+      try {
+        const vars = await api.getVariants();
+        setAllVariants(vars);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Failed to load all items', 'error');
+      } finally {
+        setLoadingAllItems(false);
+      }
+    }
+  };
 
   const fastMoving = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -152,6 +202,10 @@ export default function AnalysisPage() {
     filteredLowStock.length > 0 &&
     filteredLowStock.every((item) => Boolean(selectedIds[item.variantId]));
 
+  const allCatalogSelected =
+    filteredAllItems.length > 0 &&
+    filteredAllItems.every((item) => Boolean(selectedIds[item.variantId]));
+
   const toggleSelectGroup = (items: SelectableItem[], currentlyAllSelected: boolean) => {
     if (currentlyAllSelected) {
       setSelectedIds((prev) => {
@@ -185,6 +239,11 @@ export default function AnalysisPage() {
         map.set(item.variantId, item);
       }
     }
+    for (const item of allItemsMapped) {
+      if (!map.has(item.variantId)) {
+        map.set(item.variantId, item);
+      }
+    }
 
     return Array.from(map.values())
       .filter((item) => selectedIds[item.variantId])
@@ -193,7 +252,7 @@ export default function AnalysisPage() {
         const qty = Math.max(1, Number(raw || getDefaultCount(item)) || 1);
         return { ...item, orderQty: qty };
       });
-  }, [allLowStock, allFastMoving, selectedIds, orderCounts]);
+  }, [allLowStock, allFastMoving, allItemsMapped, selectedIds, orderCounts]);
 
   const totalOrderQty = useMemo(
     () => selectedItems.reduce((sum, item) => sum + item.orderQty, 0),
@@ -284,13 +343,27 @@ export default function AnalysisPage() {
               Fast-moving items, low-stock alerts & saved order records
             </p>
           </div>
-          <Link
-            href="/returns"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d97706] hover:bg-[#b45309] text-white text-xs font-semibold shrink-0 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Return Items
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleAllItems}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                showAllItems
+                  ? 'bg-white text-[#0f172a]'
+                  : 'bg-white/20 hover:bg-white/30 text-white'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {showAllItems ? 'Hide All Items' : 'Add All Items'}
+            </button>
+            <Link
+              href="/returns"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d97706] hover:bg-[#b45309] text-white text-xs font-semibold transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Return Items
+            </Link>
+          </div>
         </div>
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -521,6 +594,110 @@ export default function AnalysisPage() {
           )}
         </div>
         </div>
+
+        {showAllItems && (
+          <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Package className="w-4 h-4 text-[#0f172a]" />
+                All Items
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                  {filteredAllItems.length} items
+                </span>
+              </h2>
+
+              {filteredAllItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => toggleSelectGroup(filteredAllItems, allCatalogSelected)}
+                  className="text-xs font-semibold text-[#d97706] hover:text-[#b45309]"
+                >
+                  {allCatalogSelected ? 'Clear selection' : 'Select all'}
+                </button>
+              )}
+            </div>
+
+            {loadingAllItems ? (
+              <p className="text-xs text-slate-500 py-4 text-center">Loading all items...</p>
+            ) : filteredAllItems.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">
+                No items match your search.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1">
+                {filteredAllItems.map((item) => {
+                  const checked = Boolean(selectedIds[item.variantId]);
+                  const countVal = orderCounts[item.variantId] ?? getDefaultCount(item);
+                  const isLow =
+                    item.minStockCount !== undefined && item.currentStock <= item.minStockCount;
+                  return (
+                    <div
+                      key={item.variantId}
+                      className="py-2.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleItem(item)}
+                          aria-label={`Select ${item.sizeName}`}
+                          className="mt-1 h-4 w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer shrink-0"
+                        />
+                        <Link
+                          href={`/inventory/${item.categoryId}/${item.variantId}`}
+                          className="min-w-0 hover:underline"
+                        >
+                          <p className="text-sm font-semibold text-slate-900 truncate">
+                            {item.sizeName}
+                          </p>
+                          <p className="text-xs text-slate-500 truncate">
+                            {[
+                              item.categoryName,
+                              item.brand,
+                              item.partNumber ? `#${item.partNumber}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </Link>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {checked && (
+                          <div className="flex items-center gap-1">
+                            <span className="text-[11px] text-slate-500">Qty</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={countVal}
+                              onChange={(e) =>
+                                setOrderCounts((prev) => ({
+                                  ...prev,
+                                  [item.variantId]: e.target.value.replace(/[^0-9]/g, ''),
+                                }))
+                              }
+                              aria-label={`Order quantity for ${item.sizeName}`}
+                              className="w-14 px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-center text-slate-900"
+                            />
+                          </div>
+                        )}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            isLow
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {item.currentStock} in stock
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

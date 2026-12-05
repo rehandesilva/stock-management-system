@@ -68,6 +68,10 @@ export async function POST(request: Request) {
 
     const variant = await Variant.findById(variantId);
     if (!variant) {
+      console.log('[API][variants] POST /api/transactions -> Variant.findById', {
+        variantId,
+        found: false,
+      });
       return NextResponse.json({ error: 'Size / model not found.' }, { status: 404 });
     }
 
@@ -88,6 +92,13 @@ export async function POST(request: Request) {
 
     variant.currentStock = newStock;
     await variant.save();
+    console.log('[API][variants] POST /api/transactions -> variant.save', {
+      variantId: String(variant._id),
+      type,
+      quantity: qty,
+      previousStock,
+      newStock,
+    });
 
     const transaction = await StockTransaction.create({
       variantId: variant._id,

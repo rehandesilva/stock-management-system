@@ -7,6 +7,9 @@ import { getCachedCategories, invalidateCategoryCache } from '@/lib/server-data'
 export async function GET() {
   try {
     const categories = await getCachedCategories();
+    console.log('[API][variants] GET /api/categories -> getCachedCategories', {
+      categoryCount: categories.length,
+    });
     return NextResponse.json(categories);
   } catch (error) {
     return handleApiError(error);

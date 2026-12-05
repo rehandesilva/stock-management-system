@@ -44,6 +44,11 @@ export async function POST(request: Request) {
       'categoryId',
       'name'
     );
+    console.log('[API][variants] POST /api/returns -> Variant.find', {
+      requestedCount: variantIds.length,
+      foundCount: variants.length,
+      stockReduced,
+    });
     const variantMap = new Map(variants.map((v) => [String(v._id), v]));
 
     // Validate all quantities before making updates
@@ -82,6 +87,11 @@ export async function POST(request: Request) {
       if (stockReduced) {
         variant.currentStock = newStock;
         await variant.save();
+        console.log('[API][variants] POST /api/returns -> variant.save', {
+          variantId: String(variant._id),
+          previousStock,
+          newStock,
+        });
       }
 
       await StockTransaction.create({

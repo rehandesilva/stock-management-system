@@ -26,7 +26,7 @@ export async function connectDB() {
         bufferCommands: false,
         maxPoolSize: 10,
         minPoolSize: 1,
-        maxIdleTimeMS: 10000,
+        maxIdleTimeMS: 120000,
         serverSelectionTimeoutMS: 5000,
         socketTimeoutMS: 20000,
         connectTimeoutMS: 5000,

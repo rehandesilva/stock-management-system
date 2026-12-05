@@ -23,7 +23,7 @@ const AppSettingsSchema = new Schema<IAppSettings>(
     companyName: {
       type: String,
       trim: true,
-      default: '',
+      default: 'Siriman Motor Works',
     },
     currencyCode: {
       type: String,
@@ -39,7 +39,7 @@ const AppSettingsSchema = new Schema<IAppSettings>(
     defaultMinStockLevel: {
       type: Number,
       min: 0,
-      default: 5,
+      default: 3,
     },
     units: {
       type: [String],

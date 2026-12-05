@@ -123,3 +123,107 @@ export async function shareOrderPdfWhatsApp({
   window.open(waUrl, '_blank', 'noopener,noreferrer');
   return 'downloaded';
 }
+
+export interface InventoryReportItem {
+  categoryName: string;
+  subcategoryName?: string;
+  partNumber?: string;
+  brand?: string;
+  sizeName: string;
+  unitPrice: number;
+  currentStock: number;
+  minStockCount: number;
+}
+
+export async function generateInventoryPdf({
+  storeName,
+  currency,
+  includePrice,
+  items,
+}: {
+  storeName: string;
+  currency: string;
+  includePrice: boolean;
+  items: InventoryReportItem[];
+}) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF();
+  const today = new Date().toISOString().slice(0, 10);
+
+  doc.setFontSize(16);
+  doc.text(`${storeName || 'Siriman Motor Works'} — Inventory Sheet`, 14, 18);
+
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text(`Date: ${today}   |   Items: ${items.length}`, 14, 25);
+
+  const head = includePrice
+    ? [['Category', 'Part No.', 'Brand', 'Model / Size', 'Price', 'Stock', 'Min']]
+    : [['Category', 'Part No.', 'Brand', 'Model / Size', 'Stock', 'Min']];
+
+  const body = items.map((v) => {
+    const cat = v.subcategoryName ? `${v.categoryName} · ${v.subcategoryName}` : v.categoryName;
+    const base = [cat || '-', v.partNumber || '-', v.brand || '-', v.sizeName];
+    if (includePrice) {
+      base.push(`${currency} ${Number(v.unitPrice || 0).toLocaleString()}`);
+    }
+    base.push(String(v.currentStock), String(v.minStockCount));
+    return base;
+  });
+
+  autoTable(doc, {
+    startY: 31,
+    head,
+    body,
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    headStyles: { fillColor: [15, 23, 42] },
+  });
+
+  return { doc, filename: `inventory-sheet-${today}.pdf` };
+}
+
+export async function shareInventoryPdfWhatsApp({
+  storeName,
+  currency,
+  includePrice,
+  items,
+}: {
+  storeName: string;
+  currency: string;
+  includePrice: boolean;
+  items: InventoryReportItem[];
+}): Promise<'shared' | 'downloaded'> {
+  const { doc, filename } = await generateInventoryPdf({
+    storeName,
+    currency,
+    includePrice,
+    items,
+  });
+  const blob = doc.output('blob');
+  const file = new File([blob], filename, { type: 'application/pdf' });
+
+  const today = new Date().toISOString().slice(0, 10);
+  const text = `*${storeName || 'Siriman Motor Works'} - Inventory Sheet*\nDate: ${today} | Items: ${items.length}`;
+
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  ) {
+    await navigator.share({
+      files: [file],
+      title: 'Inventory Sheet',
+      text,
+    });
+    return 'shared';
+  }
+
+  doc.save(filename);
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(waUrl, '_blank', 'noopener,noreferrer');
+  return 'downloaded';
+}

@@ -7,6 +7,7 @@ import { ChevronLeft, Edit2, Minus, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import NotificationBell from '@/components/NotificationBell';
 import type {
   StockTransactionDTO,
@@ -48,6 +49,8 @@ export default function VariantDetailPage() {
   const [editUnitPrice, setEditUnitPrice] = useState('0');
   const [editMinStock, setEditMinStock] = useState('5');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const currency = settings?.currencySymbol || 'LKR';
 
@@ -195,14 +198,17 @@ export default function VariantDetailPage() {
 
   const handleDelete = async () => {
     if (!variant) return;
-    if (!window.confirm(`Delete "${variant.sizeName}" and all its history?`)) return;
+    setDeleting(true);
     try {
       await api.deleteVariant(variant._id);
       await refreshGlobal();
       notify(`Deleted "${variant.sizeName}".`, 'success');
+      setDeleteOpen(false);
       router.push(`/inventory/${categoryId}`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to delete model', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -235,7 +241,7 @@ export default function VariantDetailPage() {
             </button>
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={() => setDeleteOpen(true)}
               className="p-2 rounded-full bg-white/20 hover:bg-rose-600 text-white transition-colors"
               aria-label="Delete model"
             >
@@ -552,6 +558,15 @@ export default function VariantDetailPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteOpen}
+        itemName={variant?.sizeName}
+        description="This will permanently delete this model and all its transaction history."
+        loading={deleting}
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

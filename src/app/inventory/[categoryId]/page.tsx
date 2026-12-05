@@ -52,7 +52,7 @@ export default function CategoryModelsPage() {
   const [unitPrice, setUnitPrice] = useState('0');
   const [currentStock, setCurrentStock] = useState('0');
   const [minStockCount, setMinStockCount] = useState(
-    String(settings?.defaultMinStockLevel ?? 5)
+    String(settings?.defaultMinStockLevel ?? 3)
   );
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -103,7 +103,7 @@ export default function CategoryModelsPage() {
     setSubcategoryId(selectedSubId || subcategories[0]?._id || '');
     setUnitPrice('');
     setCurrentStock('0');
-    setMinStockCount(String(settings?.defaultMinStockLevel ?? 5));
+    setMinStockCount(String(settings?.defaultMinStockLevel ?? 3));
     setNote('');
     setAddOpen(true);
   };

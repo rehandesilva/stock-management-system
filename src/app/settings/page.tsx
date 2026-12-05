@@ -1,105 +1,15 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CloudUpload, Database, Edit2, Plus, Save, Trash2, X } from 'lucide-react';
+import { CloudUpload, Database, Edit2, Plus, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
-import type { AppSettingsDTO, CategoryDTO, SubcategoryDTO } from '@/types/inventory';
-
-function SettingsForm({
-  initialSettings,
-  onSaved,
-}: {
-  initialSettings: AppSettingsDTO | null;
-  onSaved: () => Promise<void>;
-}) {
-  const { notify } = useAppContext();
-  const [companyName, setCompanyName] = useState(initialSettings?.companyName || '');
-  const [currencySymbol, setCurrencySymbol] = useState(initialSettings?.currencySymbol || 'LKR');
-  const [defaultMinStockLevel, setDefaultMinStockLevel] = useState(
-    String(initialSettings?.defaultMinStockLevel ?? 5)
-  );
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await api.updateSettings({
-        companyName: companyName.trim(),
-        currencySymbol: currencySymbol.trim(),
-        defaultMinStockLevel: Number(defaultMinStockLevel),
-      });
-      await onSaved();
-      notify('Settings saved to MongoDB.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to save settings', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form
-      onSubmit={handleSave}
-      className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4"
-    >
-      <h2 className="text-sm font-bold text-slate-900">Store Preferences</h2>
-
-      <div>
-        <label className="block text-xs font-medium text-slate-600 mb-1">Store / App Name</label>
-        <input
-          value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
-          placeholder="e.g. PartsStock"
-          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">
-            Currency Symbol
-          </label>
-          <input
-            value={currencySymbol}
-            onChange={(e) => setCurrencySymbol(e.target.value)}
-            placeholder="e.g. Rs or $"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">
-            Default Reorder Limit
-          </label>
-          <input
-            type="number"
-            min={0}
-            required
-            value={defaultMinStockLevel}
-            onChange={(e) => setDefaultMinStockLevel(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-          />
-        </div>
-      </div>
-
-      <div className="flex justify-end pt-1">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d97706] text-white text-sm font-semibold hover:bg-[#b45309] disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving...' : 'Save Settings'}
-        </button>
-      </div>
-    </form>
-  );
-}
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
+import type { CategoryDTO, SubcategoryDTO } from '@/types/inventory';
 
 export default function SettingsPage() {
-  const { settings, notify, refreshGlobal } = useAppContext();
+  const { notify, refreshGlobal } = useAppContext();
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
 
@@ -128,6 +38,12 @@ export default function SettingsPage() {
     error?: string;
   } | null>(null);
   const [backingUp, setBackingUp] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: 'category'; item: CategoryDTO }
+    | { kind: 'subcategory'; item: SubcategoryDTO }
+    | null
+  >(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   const loadCategories = useCallback(async () => {
     setLoadingCats(true);
@@ -209,15 +125,8 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteCategory = async (cat: CategoryDTO) => {
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
-    try {
-      await api.deleteCategory(cat._id);
-      notify(`Category "${cat.name}" deleted.`, 'success');
-      await Promise.all([loadCategories(), refreshGlobal()]);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to delete category', 'error');
-    }
+  const handleDeleteCategory = (cat: CategoryDTO) => {
+    setDeleteTarget({ kind: 'category', item: cat });
   };
 
   const openAddSubcategory = (cat: CategoryDTO) => {
@@ -261,14 +170,28 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteSubcategory = async (sub: SubcategoryDTO) => {
-    if (!window.confirm(`Delete subcategory "${sub.name}"?`)) return;
+  const handleDeleteSubcategory = (sub: SubcategoryDTO) => {
+    setDeleteTarget({ kind: 'subcategory', item: sub });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingItem(true);
     try {
-      await api.deleteSubcategory(sub._id);
-      notify(`Subcategory "${sub.name}" deleted.`, 'success');
-      await loadCategories();
+      if (deleteTarget.kind === 'category') {
+        await api.deleteCategory(deleteTarget.item._id);
+        notify(`Category "${deleteTarget.item.name}" deleted.`, 'success');
+        await Promise.all([loadCategories(), refreshGlobal()]);
+      } else {
+        await api.deleteSubcategory(deleteTarget.item._id);
+        notify(`Subcategory "${deleteTarget.item.name}" deleted.`, 'success');
+        await loadCategories();
+      }
+      setDeleteTarget(null);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to delete subcategory', 'error');
+      notify(err instanceof Error ? err.message : 'Failed to delete item', 'error');
+    } finally {
+      setDeletingItem(false);
     }
   };
 
@@ -395,12 +318,6 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-5">
-          <SettingsForm
-            key={settings?._id || 'initial'}
-            initialSettings={settings}
-            onSaved={refreshGlobal}
-          />
-
           <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -575,6 +492,14 @@ export default function SettingsPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget?.item.name}
+        loading={deletingItem}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

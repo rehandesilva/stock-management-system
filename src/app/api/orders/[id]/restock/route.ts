@@ -69,6 +69,13 @@ export async function POST(
           const newStock = previousStock + receivedQty;
           variant.currentStock = newStock;
           await variant.save();
+          console.log('[API][variants] POST /api/orders/[id]/restock -> variant.save', {
+            orderId: id,
+            variantId: String(variant._id),
+            receivedQty,
+            previousStock,
+            newStock,
+          });
 
           await StockTransaction.create({
             variantId: variant._id,
@@ -83,6 +90,11 @@ export async function POST(
           });
 
           restockedCount += 1;
+        } else {
+          console.log('[API][variants] POST /api/orders/[id]/restock -> Variant.findById not found', {
+            orderId: id,
+            variantId: String(orderItem.variantId),
+          });
         }
       }
     }

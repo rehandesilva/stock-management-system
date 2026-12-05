@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
-import { api } from '@/lib/api-client';
+import { api, seedClientCache } from '@/lib/api-client';
 import type { AppSettingsDTO, LowStockAlertDTO } from '@/types/inventory';
 
 interface ToastItem {
@@ -21,10 +21,24 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [alerts, setAlerts] = useState<LowStockAlertDTO[]>([]);
-  const [settings, setSettings] = useState<AppSettingsDTO | null>(null);
-  const [dbError, setDbError] = useState('');
+interface AppProviderProps {
+  children: React.ReactNode;
+  initialAlerts?: LowStockAlertDTO[];
+  initialSettings?: AppSettingsDTO | null;
+  initialDbError?: string;
+}
+
+export function AppProvider({
+  children,
+  initialAlerts,
+  initialSettings,
+  initialDbError = '',
+}: AppProviderProps) {
+  const hasInitialData =
+    initialSettings !== undefined && initialAlerts !== undefined && !initialDbError;
+  const [alerts, setAlerts] = useState<LowStockAlertDTO[]>(initialAlerts ?? []);
+  const [settings, setSettings] = useState<AppSettingsDTO | null>(initialSettings ?? null);
+  const [dbError, setDbError] = useState(initialDbError);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const notify = useCallback(
@@ -58,6 +72,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [fetchGlobal]);
 
   useEffect(() => {
+    if (hasInitialData) {
+      seedClientCache('/api/notifications', initialAlerts);
+      seedClientCache('/api/settings', initialSettings);
+      return;
+    }
+
     let active = true;
     fetchGlobal()
       .then(({ alertsData, settingsData }) => {
@@ -73,7 +93,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [fetchGlobal]);
+  }, [fetchGlobal, hasInitialData, initialAlerts, initialSettings]);
 
   return (
     <AppContext.Provider value={{ alerts, settings, dbError, refreshGlobal, notify }}>

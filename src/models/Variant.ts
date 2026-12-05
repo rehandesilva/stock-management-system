@@ -76,10 +76,7 @@ VariantSchema.index({ sizeName: 1 });
 VariantSchema.index({ partNumber: 1 });
 VariantSchema.index({ brand: 1 });
 
-if (mongoose.models.Variant) {
-  delete mongoose.models.Variant;
-}
-
-const Variant: Model<IVariant> = mongoose.model<IVariant>('Variant', VariantSchema);
+const Variant: Model<IVariant> =
+  mongoose.models.Variant || mongoose.model<IVariant>('Variant', VariantSchema);
 
 export default Variant;

@@ -13,6 +13,11 @@ export async function GET(
   try {
     const { id } = await params;
     const detail = await getCachedCategoryDetail(id);
+    console.log('[API][variants] GET /api/categories/[id] -> getCachedCategoryDetail', {
+      categoryId: id,
+      found: Boolean(detail),
+      variantCount: detail?.variants?.length ?? 0,
+    });
     if (!detail) {
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
@@ -61,6 +66,10 @@ export async function DELETE(
     const { id } = await params;
 
     const inUse = await Variant.exists({ categoryId: id });
+    console.log('[API][variants] DELETE /api/categories/[id] -> Variant.exists', {
+      categoryId: id,
+      inUse: Boolean(inUse),
+    });
     if (inUse) {
       return NextResponse.json(
         { error: 'Cannot delete category while it still has sizes/variants.' },

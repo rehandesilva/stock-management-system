@@ -27,7 +27,7 @@ export default function SearchPage() {
   const loadVariants = async () => {
     setLoading(true);
     try {
-      const data = await api.getVariants();
+      const data = await api.getVariants({}, true);
       setAllVariants(data);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to load models', 'error');
@@ -63,7 +63,8 @@ export default function SearchPage() {
         v.sizeName.toLowerCase().includes(q) ||
         (v.partNumber || '').toLowerCase().includes(q) ||
         (v.brand || '').toLowerCase().includes(q) ||
-        (v.category?.name || '').toLowerCase().includes(q)
+        (v.category?.name || '').toLowerCase().includes(q) ||
+        (v.subcategory?.name || '').toLowerCase().includes(q)
     );
   }, [allVariants, query]);
 
@@ -71,7 +72,12 @@ export default function SearchPage() {
     <div className="space-y-4">
       <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">Search</h1>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Search</h1>
+            <p className="text-xs text-white/80 mt-0.5">
+              {results.length} {results.length === 1 ? 'model' : 'models'}
+            </p>
+          </div>
           <button
             type="button"
             onClick={loadVariants}
@@ -125,7 +131,7 @@ export default function SearchPage() {
                     </div>
 
                     <p className="text-[11px] font-medium text-[#d97706] truncate mt-0.5">
-                      {[v.category?.name, v.brand].filter(Boolean).join(' · ')}
+                      {[v.category?.name, v.subcategory?.name, v.brand].filter(Boolean).join(' · ')}
                     </p>
 
                     {v.partNumber && (

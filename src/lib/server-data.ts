@@ -62,11 +62,29 @@ export const getCachedSettings = unstable_cache(
       .lean();
 
     if (!settings) {
-      settings = await AppSettings.create({ key: 'global' });
-    } else if (settings.currencySymbol === '$' || settings.currencySymbol === 'Rs.') {
+      settings = await AppSettings.create({
+        key: 'global',
+        companyName: 'Siriman Motor Works',
+        defaultMinStockLevel: 3,
+      });
+    } else if (
+      settings.currencySymbol === '$' ||
+      settings.currencySymbol === 'Rs.' ||
+      !settings.companyName ||
+      settings.defaultMinStockLevel !== 3
+    ) {
       settings = await AppSettings.findOneAndUpdate(
         { key: 'global' },
-        { $set: { currencySymbol: 'LKR' } },
+        {
+          $set: {
+            currencySymbol:
+              settings.currencySymbol === '$' || settings.currencySymbol === 'Rs.'
+                ? 'LKR'
+                : settings.currencySymbol,
+            companyName: settings.companyName || 'Siriman Motor Works',
+            defaultMinStockLevel: 3,
+          },
+        },
         { new: true }
       )
         .select('companyName currencyCode currencySymbol defaultMinStockLevel')
@@ -179,13 +197,13 @@ export async function getCachedCategoryDetail(categoryId: string) {
 export async function getCachedVariants({
   categoryId = '',
   search = '',
-  limit = 200,
+  limit = 500,
 }: {
   categoryId?: string;
   search?: string;
   limit?: number;
 } = {}) {
-  const safeLimit = Math.min(Math.max(1, limit), 500);
+  const safeLimit = Math.min(Math.max(1, limit), 1000);
   return unstable_cache(
     async () => {
       await connectDB();
@@ -199,6 +217,7 @@ export async function getCachedVariants({
       const variants = await Variant.find(query)
         .select('categoryId subcategoryId sizeName partNumber brand unitPrice currentStock minStockCount')
         .populate('categoryId', 'name imageUrl color')
+        .populate('subcategoryId', 'name')
         .sort({ sizeName: 1 })
         .limit(safeLimit)
         .lean();
@@ -210,6 +229,16 @@ export async function getCachedVariants({
           typeof v.categoryId === 'object' && v.categoryId !== null
             ? String((v.categoryId as { _id: unknown })._id)
             : String(v.categoryId),
+        subcategory:
+          typeof v.subcategoryId === 'object' && v.subcategoryId !== null
+            ? v.subcategoryId
+            : null,
+        subcategoryId:
+          typeof v.subcategoryId === 'object' && v.subcategoryId !== null
+            ? String((v.subcategoryId as { _id: unknown })._id)
+            : v.subcategoryId
+              ? String(v.subcategoryId)
+              : null,
       }));
 
       return serialize(formatted);

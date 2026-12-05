@@ -18,6 +18,10 @@ export async function GET(
       .populate('categoryId', 'name imageUrl color')
       .populate('subcategoryId', 'name')
       .lean();
+    console.log('[API][variants] GET /api/variants/[id] -> Variant.findById', {
+      id,
+      found: Boolean(variant),
+    });
 
     if (!variant) {
       return NextResponse.json({ error: 'Size / variant not found.' }, { status: 404 });
@@ -90,6 +94,11 @@ export async function PATCH(
       new: true,
       runValidators: true,
     }).lean();
+    console.log('[API][variants] PATCH /api/variants/[id] -> Variant.findByIdAndUpdate', {
+      id,
+      fields: Object.keys(update),
+      found: Boolean(updated),
+    });
 
     if (!updated) {
       return NextResponse.json({ error: 'Size / variant not found.' }, { status: 404 });
@@ -114,6 +123,10 @@ export async function DELETE(
     const { id } = await params;
 
     const deleted = await Variant.findByIdAndDelete(id).lean();
+    console.log('[API][variants] DELETE /api/variants/[id] -> Variant.findByIdAndDelete', {
+      id,
+      deleted: Boolean(deleted),
+    });
     if (!deleted) {
       return NextResponse.json({ error: 'Size / variant not found.' }, { status: 404 });
     }

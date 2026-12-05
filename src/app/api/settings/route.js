@@ -19,10 +19,10 @@ export async function PUT(request) {
     const body = await request.json();
 
     const update = {
-      companyName: body.companyName ?? '',
+      companyName: body.companyName ?? 'Siriman Motor Works',
       currencyCode: body.currencyCode ?? 'LKR',
       currencySymbol: body.currencySymbol ?? 'LKR',
-      defaultMinStockLevel: Number(body.defaultMinStockLevel ?? 5),
+      defaultMinStockLevel: Number(body.defaultMinStockLevel ?? 3),
       units: Array.isArray(body.units)
         ? body.units.map((u) => String(u).trim()).filter(Boolean)
         : [],
