@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -10,8 +10,10 @@ import {
   Printer,
   Settings,
   AlertTriangle,
+  Lock,
 } from 'lucide-react';
 import { useAppContext } from './AppContext';
+import LockScreen from './LockScreen';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
@@ -21,9 +23,21 @@ const NAV_ITEMS = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  children,
+  initialUnlocked = false,
+}: {
+  children: React.ReactNode;
+  initialUnlocked?: boolean;
+}) {
   const pathname = usePathname();
   const { settings, dbError } = useAppContext();
+  const [unlocked, setUnlocked] = useState(initialUnlocked);
+
+  const handleLock = async () => {
+    await fetch('/api/auth/unlock', { method: 'DELETE' }).catch(() => {});
+    setUnlocked(false);
+  };
 
   const isNavActive = (href: string) => {
     if (href === '/') {
@@ -37,6 +51,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#f1f5f9] pb-20 lg:pb-0">
+      {!unlocked && (
+        <LockScreen
+          companyName={settings?.companyName || 'Siriman Motor Works'}
+          onUnlocked={() => setUnlocked(true)}
+        />
+      )}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f172a] text-slate-100 border-r border-slate-800 z-40">
         <div className="p-5 border-b border-slate-800">
           <Link href="/" className="flex items-center gap-3">
@@ -82,6 +102,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+
+        <div className="p-3 border-t border-slate-800">
+          <button
+            type="button"
+            onClick={handleLock}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+          >
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>Lock System</span>
+          </button>
+        </div>
       </aside>
 
       <main className="flex-1 lg:pl-64 w-full">

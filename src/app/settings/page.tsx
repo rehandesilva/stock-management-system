@@ -1,15 +1,21 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CloudUpload, Database, Edit2, Plus, Trash2, X } from 'lucide-react';
+import { CloudUpload, Database, Edit2, Fingerprint, Plus, ScanFace, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
+import {
+  clearStoredBiometricId,
+  getStoredBiometricId,
+  isPlatformBiometricAvailable,
+  registerBiometric,
+} from '@/lib/biometric-auth';
 import type { CategoryDTO, SubcategoryDTO } from '@/types/inventory';
 
 export default function SettingsPage() {
-  const { notify, refreshGlobal } = useAppContext();
+  const { settings, notify, refreshGlobal } = useAppContext();
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
 
@@ -44,6 +50,9 @@ export default function SettingsPage() {
     | null
   >(null);
   const [deletingItem, setDeletingItem] = useState(false);
+  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [registeringBio, setRegisteringBio] = useState(false);
 
   const loadCategories = useCallback(async () => {
     setLoadingCats(true);
@@ -57,11 +66,17 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getCategories(), api.getBackupStatus().catch(() => null)])
-      .then(([data, backup]) => {
+    Promise.all([
+      api.getCategories(),
+      api.getBackupStatus().catch(() => null),
+      isPlatformBiometricAvailable(),
+    ])
+      .then(([data, backup, bioAvailable]) => {
         if (!active) return;
         setCategories(data);
         if (backup) setBackupStatus(backup);
+        setBiometricSupported(bioAvailable);
+        setBiometricEnabled(Boolean(getStoredBiometricId()));
       })
       .finally(() => {
         if (active) setLoadingCats(false);
@@ -70,6 +85,25 @@ export default function SettingsPage() {
       active = false;
     };
   }, []);
+
+  const handleEnableBiometric = async () => {
+    setRegisteringBio(true);
+    try {
+      await registerBiometric(settings?.companyName || 'Siriman Motor Works');
+      setBiometricEnabled(true);
+      notify('Face Unlock & Fingerprint enabled on this device.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to register biometrics', 'error');
+    } finally {
+      setRegisteringBio(false);
+    }
+  };
+
+  const handleRemoveBiometric = () => {
+    clearStoredBiometricId();
+    setBiometricEnabled(false);
+    notify('Biometric unlock removed from this device.', 'warning');
+  };
 
   const handleRunBackup = async () => {
     setBackingUp(true);
@@ -318,6 +352,60 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <Fingerprint className="w-4 h-4 text-[#d97706]" />
+                  Security &amp; Biometric Unlock
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Use Face Unlock or Fingerprint (Windows Hello / Touch ID) alongside your password
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                  biometricEnabled
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {biometricEnabled ? 'Enabled' : 'Not Set'}
+              </span>
+            </div>
+
+            {!biometricSupported && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                Platform biometrics (Windows Hello / Touch ID / Face ID) were not detected on this browser.
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={registeringBio || !biometricSupported}
+                onClick={handleEnableBiometric}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+              >
+                <ScanFace className="w-4 h-4" />
+                {registeringBio
+                  ? 'Registering...'
+                  : biometricEnabled
+                  ? 'Re-register Face / Fingerprint'
+                  : 'Enable Face / Fingerprint'}
+              </button>
+              {biometricEnabled && (
+                <button
+                  type="button"
+                  onClick={handleRemoveBiometric}
+                  className="px-3.5 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
