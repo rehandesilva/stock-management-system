@@ -40,6 +40,7 @@ export function clearStoredBiometricId(): void {
 export async function isPlatformBiometricAvailable(): Promise<boolean> {
   if (
     typeof window === 'undefined' ||
+    !window.isSecureContext ||
     !('PublicKeyCredential' in window) ||
     typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function'
   ) {
@@ -52,46 +53,77 @@ export async function isPlatformBiometricAvailable(): Promise<boolean> {
   }
 }
 
-export async function registerBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
-  if (typeof window === 'undefined' || !navigator.credentials?.create) {
-    throw new Error('Biometric authentication is not supported in this browser.');
+export function isWebAuthnSupported(): { supported: boolean; reason?: string } {
+  if (typeof window === 'undefined') {
+    return { supported: false, reason: 'Unavailable on server.' };
   }
+  if (!window.isSecureContext) {
+    return {
+      supported: false,
+      reason: 'Face / Fingerprint (WebAuthn) requires HTTPS. Open the deployed site with https://.',
+    };
+  }
+  if (!('PublicKeyCredential' in window) || !navigator.credentials?.create) {
+    return {
+      supported: false,
+      reason: 'WebAuthn is not supported in this browser.',
+    };
+  }
+  return { supported: true };
+}
 
-  const available = await isPlatformBiometricAvailable();
-  if (!available) {
-    throw new Error(
-      'No fingerprint or face unlock sensor is available on this device/browser.'
-    );
+export async function registerBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
+  const check = isWebAuthnSupported();
+  if (!check.supported) {
+    throw new Error(check.reason || 'Biometric authentication is not supported in this browser.');
   }
 
   const userId = new Uint8Array(new ArrayBuffer(16));
   crypto.getRandomValues(userId);
 
-  const credential = (await navigator.credentials.create({
-    publicKey: {
-      challenge: randomChallenge(),
-      rp: {
-        name: companyName,
-        id: window.location.hostname,
+  const createCredential = async (authenticatorSelection: AuthenticatorSelectionCriteria) =>
+    (await navigator.credentials.create({
+      publicKey: {
+        challenge: randomChallenge(),
+        rp: {
+          name: companyName,
+        },
+        user: {
+          id: userId,
+          name: 'admin',
+          displayName: 'System Admin',
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection,
+        timeout: 60000,
+        attestation: 'none',
       },
-      user: {
-        id: userId,
-        name: 'admin',
-        displayName: 'System Admin',
-      },
-      pubKeyCredParams: [
-        { type: 'public-key', alg: -7 },
-        { type: 'public-key', alg: -257 },
-      ],
-      authenticatorSelection: {
-        authenticatorAttachment: 'platform',
-        userVerification: 'required',
+    })) as PublicKeyCredential | null;
+
+  let credential: PublicKeyCredential | null = null;
+  try {
+    credential = await createCredential({
+      authenticatorAttachment: 'platform',
+      userVerification: 'required',
+      residentKey: 'preferred',
+    });
+  } catch (err) {
+    // Fallback if platform-only authenticator is unavailable on this deployed device/browser
+    if (
+      err instanceof DOMException &&
+      (err.name === 'NotSupportedError' || err.name === 'ConstraintError')
+    ) {
+      credential = await createCredential({
+        userVerification: 'preferred',
         residentKey: 'preferred',
-      },
-      timeout: 60000,
-      attestation: 'none',
-    },
-  })) as PublicKeyCredential | null;
+      });
+    } else {
+      throw err;
+    }
+  }
 
   if (!credential) {
     throw new Error('Biometric registration was cancelled.');
@@ -103,29 +135,28 @@ export async function registerBiometric(companyName = 'Siriman Motor Works'): Pr
 }
 
 export async function authenticateBiometric(): Promise<string> {
-  if (typeof window === 'undefined' || !navigator.credentials?.get) {
-    throw new Error('Biometric authentication is not supported in this browser.');
+  const check = isWebAuthnSupported();
+  if (!check.supported || !navigator.credentials?.get) {
+    throw new Error(check.reason || 'Biometric authentication is not supported in this browser.');
   }
 
   const credId = getStoredBiometricId();
   if (!credId) {
     throw new Error(
-      'Face / Fingerprint unlock is not set up on this device yet. Unlock with password first, then enable biometrics.'
+      'Face / Fingerprint unlock is not set up on this site yet. Unlock with password first, then enable it in Settings.'
     );
   }
 
   const assertion = (await navigator.credentials.get({
     publicKey: {
       challenge: randomChallenge(),
-      rpId: window.location.hostname,
       allowCredentials: [
         {
           id: base64UrlToBuffer(credId),
           type: 'public-key',
-          transports: ['internal'],
         },
       ],
-      userVerification: 'required',
+      userVerification: 'preferred',
       timeout: 60000,
     },
   })) as PublicKeyCredential | null;

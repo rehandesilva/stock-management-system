@@ -10,6 +10,7 @@ import {
   clearStoredBiometricId,
   getStoredBiometricId,
   isPlatformBiometricAvailable,
+  isWebAuthnSupported,
   registerBiometric,
 } from '@/lib/biometric-auth';
 import type { CategoryDTO, SubcategoryDTO } from '@/types/inventory';
@@ -50,7 +51,8 @@ export default function SettingsPage() {
     | null
   >(null);
   const [deletingItem, setDeletingItem] = useState(false);
-  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricSupported, setBiometricSupported] = useState(true);
+  const [webAuthnReason, setWebAuthnReason] = useState('');
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [registeringBio, setRegisteringBio] = useState(false);
 
@@ -75,7 +77,13 @@ export default function SettingsPage() {
         if (!active) return;
         setCategories(data);
         if (backup) setBackupStatus(backup);
-        setBiometricSupported(bioAvailable);
+        const webAuthn = isWebAuthnSupported();
+        setBiometricSupported(webAuthn.supported);
+        setWebAuthnReason(
+          webAuthn.supported && !bioAvailable
+            ? 'Built-in sensor not detected automatically; you can still try registering a passkey or phone biometric.'
+            : webAuthn.reason || ''
+        );
         setBiometricEnabled(Boolean(getStoredBiometricId()));
       })
       .finally(() => {
@@ -374,9 +382,9 @@ export default function SettingsPage() {
               </span>
             </div>
 
-            {!biometricSupported && (
+            {webAuthnReason && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                Platform biometrics (Windows Hello / Touch ID / Face ID) were not detected on this browser.
+                {webAuthnReason}
               </div>
             )}
 

@@ -5,7 +5,7 @@ import { Eye, EyeOff, Fingerprint, Lock, ScanFace, ShieldCheck } from 'lucide-re
 import {
   authenticateBiometric,
   getStoredBiometricId,
-  isPlatformBiometricAvailable,
+  isWebAuthnSupported,
 } from '@/lib/biometric-auth';
 
 interface LockScreenProps {
@@ -21,12 +21,15 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
   const [error, setError] = useState('');
   const [biometricReady, setBiometricReady] = useState(false);
   const [biometricSupported, setBiometricSupported] = useState(true);
+  const [biometricReason, setBiometricReason] = useState('');
 
   useEffect(() => {
     let active = true;
-    isPlatformBiometricAvailable().then((available) => {
+    Promise.resolve().then(() => {
       if (!active) return;
-      setBiometricSupported(available);
+      const check = isWebAuthnSupported();
+      setBiometricSupported(check.supported);
+      setBiometricReason(check.reason || '');
       setBiometricReady(Boolean(getStoredBiometricId()));
     });
     return () => {
@@ -170,9 +173,9 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
 
           <p className="text-[11px] text-center text-slate-400">
             {!biometricSupported
-              ? 'Platform biometrics are unavailable on this browser.'
+              ? biometricReason || 'WebAuthn is unavailable on this browser.'
               : biometricReady
-              ? 'Biometrics enabled on this device.'
+              ? 'Biometrics enabled on this site.'
               : 'Tip: Unlock with password first, then enable Face / Fingerprint in Settings.'}
           </p>
         </div>
