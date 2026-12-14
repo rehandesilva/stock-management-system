@@ -3,6 +3,14 @@ import mongoose, { Schema, Model, Document, Types } from 'mongoose';
 export interface IStockTransaction extends Document {
   variantId: Types.ObjectId;
   type: 'IN' | 'OUT' | 'RETURN';
+  movementType?: 'SALE' | 'RETURN';
+  referenceType?: 'MANUAL' | 'BILLING';
+  referenceId?: string;
+  externalBillId?: string;
+  operationKey?: string;
+  operationType?: 'ISSUE' | 'RETURN' | 'ADJUST';
+  billVersion?: number;
+  requestHash?: string;
   quantity: number;
   previousStock: number;
   newStock: number;
@@ -27,6 +35,45 @@ const StockTransactionSchema = new Schema<IStockTransaction>(
       type: String,
       enum: ['IN', 'OUT', 'RETURN'],
       required: [true, 'Transaction type is required'],
+    },
+    movementType: {
+      type: String,
+      enum: ['SALE', 'RETURN'],
+      default: undefined,
+    },
+    referenceType: {
+      type: String,
+      enum: ['MANUAL', 'BILLING'],
+      default: 'MANUAL',
+    },
+    referenceId: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    externalBillId: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    operationKey: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    operationType: {
+      type: String,
+      enum: ['ISSUE', 'RETURN', 'ADJUST'],
+      default: undefined,
+    },
+    billVersion: {
+      type: Number,
+      default: undefined,
+    },
+    requestHash: {
+      type: String,
+      trim: true,
+      default: undefined,
     },
     quantity: {
       type: Number,
@@ -70,6 +117,25 @@ const StockTransactionSchema = new Schema<IStockTransaction>(
 
 StockTransactionSchema.index({ variantId: 1, createdAt: -1 });
 StockTransactionSchema.index({ createdAt: -1 });
+StockTransactionSchema.index({ referenceType: 1, referenceId: 1, createdAt: -1 });
+StockTransactionSchema.index(
+  { operationKey: 1, variantId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { operationKey: { $type: 'string' } },
+  }
+);
+StockTransactionSchema.index(
+  { externalBillId: 1, operationType: 1, billVersion: 1, variantId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      referenceType: 'BILLING',
+      externalBillId: { $type: 'string' },
+      operationType: { $type: 'string' },
+    },
+  }
+);
 
 // Replace any older model definition if hot-reloading
 if (mongoose.models.StockTransaction) {

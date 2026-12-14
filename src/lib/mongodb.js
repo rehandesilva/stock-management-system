@@ -23,6 +23,7 @@ export async function connectDB() {
     mongoose.set('strictQuery', true);
     cached.promise = mongoose
       .connect(uri, {
+        ...(process.env.MONGODB_DB ? { dbName: process.env.MONGODB_DB } : {}),
         bufferCommands: false,
         maxPoolSize: 10,
         minPoolSize: 1,
