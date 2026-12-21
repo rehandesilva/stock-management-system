@@ -112,8 +112,10 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => setPassword(e.target.value.replace(/\D/g, ''))}
                 placeholder="Enter password"
                 autoFocus
                 className="w-full px-4 py-3 pr-11 rounded-2xl border border-slate-200 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#d97706]"

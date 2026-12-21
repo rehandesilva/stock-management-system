@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -25,14 +25,17 @@ const NAV_ITEMS = [
 
 export default function AppShell({
   children,
-  initialUnlocked = false,
 }: {
   children: React.ReactNode;
-  initialUnlocked?: boolean;
 }) {
   const pathname = usePathname();
   const { settings, dbError } = useAppContext();
-  const [unlocked, setUnlocked] = useState(initialUnlocked);
+  const [unlocked, setUnlocked] = useState(false);
+
+  useEffect(() => {
+    // Clear any leftover session cookie on cold app start so re-authentication is always required
+    fetch('/api/auth/unlock', { method: 'DELETE' }).catch(() => {});
+  }, []);
 
   const handleLock = async () => {
     await fetch('/api/auth/unlock', { method: 'DELETE' }).catch(() => {});

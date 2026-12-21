@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 const UNLOCK_COOKIE = 'stocks_unlocked';
-const DEFAULT_PASSWORD = process.env.APP_UNLOCK_PASSWORD || '123';
+const DEFAULT_PASSWORD = process.env.APP_UNLOCK_PASSWORD || '1958';
 
 export async function GET() {
   const cookieStore = await cookies();

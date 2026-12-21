@@ -279,39 +279,39 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="space-y-4 pb-16 lg:pb-6">
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm space-y-3">
-        <div className="flex items-start justify-between gap-3">
+    <div className="space-y-4 pb-24 lg:pb-6">
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-4 sm:px-5 pt-5 sm:pt-6 pb-5 sm:pb-6 text-white shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Analysis</h1>
             <p className="text-xs text-white/90 mt-1">
-              Fast-moving items, low-stock alerts & saved order records
+              Fast-moving items, low-stock alerts &amp; saved order records
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() =>
                 document.getElementById('saved-orders')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs font-semibold transition-colors"
             >
-              <ClipboardList className="w-3.5 h-3.5" />
-              Saved Orders ({orders.length})
+              <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Orders ({orders.length})</span>
             </button>
             <Link
               href="/analysis/all-items"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs font-semibold transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
-              All Items
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">All Items</span>
             </Link>
             <Link
               href="/returns"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d97706] hover:bg-[#b45309] text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full bg-[#d97706] hover:bg-[#b45309] text-white text-[11px] sm:text-xs font-semibold transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Return Items
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Returns</span>
             </Link>
           </div>
         </div>
@@ -322,27 +322,27 @@ export default function AnalysisPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by model, part no., brand, or company..."
-            className="w-full pl-10 pr-4 py-2 rounded-2xl bg-white text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none"
+            className="w-full pl-10 pr-4 py-2.5 sm:py-2 rounded-2xl bg-white text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="px-4 lg:px-0 space-y-4">
-        <div className="grid grid-cols-3 gap-3">
-          <div className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
+      <div className="px-3.5 sm:px-4 lg:px-0 space-y-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="bg-white rounded-2xl p-3 sm:p-3.5 shadow-xs border border-slate-100">
             <Layers className="w-4 h-4 text-[#d97706] mb-1.5" />
-            <p className="text-xl font-bold text-slate-900">{totals.totalCategories}</p>
-            <p className="text-[11px] text-slate-500">Categories</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900">{totals.totalCategories}</p>
+            <p className="text-[11px] text-slate-500 truncate">Categories</p>
           </div>
-          <div className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
+          <div className="bg-white rounded-2xl p-3 sm:p-3.5 shadow-xs border border-slate-100">
             <Package className="w-4 h-4 text-emerald-600 mb-1.5" />
-            <p className="text-xl font-bold text-slate-900">{totals.totalStock}</p>
-            <p className="text-[11px] text-slate-500">Units in stock</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900">{totals.totalStock}</p>
+            <p className="text-[11px] text-slate-500 truncate">Units in stock</p>
           </div>
-          <div className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
+          <div className="bg-white rounded-2xl p-3 sm:p-3.5 shadow-xs border border-slate-100">
             <AlertTriangle className="w-4 h-4 text-rose-600 mb-1.5" />
-            <p className="text-xl font-bold text-slate-900">{totals.lowStockCount}</p>
-            <p className="text-[11px] text-slate-500">Low stock</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900">{totals.lowStockCount}</p>
+            <p className="text-[11px] text-slate-500 truncate">Low stock</p>
           </div>
         </div>
 
@@ -384,7 +384,7 @@ export default function AnalysisPage() {
                 return (
                   <div
                     key={item.variantId}
-                    className="py-2.5 flex items-center justify-between gap-3"
+                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <input
@@ -392,16 +392,16 @@ export default function AnalysisPage() {
                         checked={checked}
                         onChange={() => toggleItem(item)}
                         aria-label={`Select ${item.sizeName}`}
-                        className="mt-1 h-4 w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer shrink-0"
+                        className="mt-1 h-5 w-5 sm:h-4 sm:w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer shrink-0"
                       />
                       <span className="w-5 h-5 mt-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <Link
                         href={`/inventory/${item.categoryId}/${item.variantId}`}
-                        className="min-w-0 hover:underline"
+                        className="min-w-0 flex-1 hover:underline"
                       >
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 line-clamp-2 sm:truncate">
                           {item.sizeName}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
@@ -416,10 +416,10 @@ export default function AnalysisPage() {
                       </Link>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {checked && (
-                        <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-slate-500">Qty</span>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 pl-7 sm:pl-0 shrink-0">
+                      {checked ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500">Order Qty</span>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -431,15 +431,17 @@ export default function AnalysisPage() {
                               }))
                             }
                             aria-label={`Order quantity for ${item.sizeName}`}
-                            className="w-14 px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-center text-slate-900"
+                            className="w-16 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-300 text-xs font-semibold text-center text-slate-900"
                           />
                         </div>
+                      ) : (
+                        <span className="sm:hidden" />
                       )}
-                      <div className="text-right">
+                      <div className="flex items-center gap-2 sm:block sm:text-right">
                         <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                           {item.totalOut} out
                         </span>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-slate-400 sm:mt-0.5">
                           Stock: {item.currentStock}
                         </p>
                       </div>
@@ -488,7 +490,7 @@ export default function AnalysisPage() {
                 return (
                   <div
                     key={a.variantId}
-                    className="py-2.5 flex items-center justify-between gap-3"
+                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <input
@@ -496,13 +498,13 @@ export default function AnalysisPage() {
                         checked={checked}
                         onChange={() => toggleItem(a)}
                         aria-label={`Select ${a.sizeName}`}
-                        className="mt-1 h-4 w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer shrink-0"
+                        className="mt-1 h-5 w-5 sm:h-4 sm:w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer shrink-0"
                       />
                       <Link
                         href={`/inventory/${a.categoryId}/${a.variantId}`}
-                        className="min-w-0 hover:underline"
+                        className="min-w-0 flex-1 hover:underline"
                       >
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 line-clamp-2 sm:truncate">
                           {a.sizeName}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
@@ -514,10 +516,10 @@ export default function AnalysisPage() {
                       </Link>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {checked && (
-                        <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-slate-500">Qty</span>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 pl-7 sm:pl-0 shrink-0">
+                      {checked ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500">Order Qty</span>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -529,9 +531,11 @@ export default function AnalysisPage() {
                               }))
                             }
                             aria-label={`Order quantity for ${a.sizeName}`}
-                            className="w-14 px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-center text-slate-900"
+                            className="w-16 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-300 text-xs font-semibold text-center text-slate-900"
                           />
                         </div>
+                      ) : (
+                        <span className="sm:hidden" />
                       )}
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">
                         {a.currentStock} left
@@ -575,7 +579,7 @@ export default function AnalysisPage() {
                   <Link
                     key={order._id}
                     href={`/orders/${order._id}`}
-                    className="py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 rounded-lg px-2 -mx-2"
+                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-slate-50 rounded-lg px-2 -mx-2"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">
@@ -610,8 +614,8 @@ export default function AnalysisPage() {
         </div>
 
         {selectedItems.length > 0 && (
-          <div className="sticky bottom-18 lg:bottom-4 z-30 bg-white rounded-2xl p-4 shadow-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="sticky bottom-[72px] lg:bottom-4 z-30 bg-white rounded-2xl p-3.5 sm:p-4 shadow-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center justify-between sm:justify-start gap-3">
               <p className="text-xs font-medium text-slate-600">
                 <span className="font-bold text-slate-900">{selectedItems.length}</span> selected ·
                 Total Qty: <span className="font-bold text-slate-900">{totalOrderQty}</span>
@@ -624,31 +628,31 @@ export default function AnalysisPage() {
                 Clear
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleOpenSaveModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-semibold"
+                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-semibold"
               >
-                <Save className="w-3.5 h-3.5" />
-                Save Record
+                <Save className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Save</span>
               </button>
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
               >
-                <FileDown className="w-3.5 h-3.5" />
-                PDF
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
+                <span>PDF</span>
               </button>
               <button
                 type="button"
                 onClick={handleShareWhatsApp}
                 disabled={sharing}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-semibold disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-semibold disabled:opacity-50"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                {sharing ? 'Preparing...' : 'WhatsApp'}
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{sharing ? 'Wait...' : 'WhatsApp'}</span>
               </button>
             </div>
           </div>
