@@ -367,7 +367,7 @@ export default function SettingsPage() {
                   Security &amp; Biometric Unlock
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Use {biometryLabel} alongside your password
+                  Use Face Unlock or Fingerprint ({biometryLabel}) alongside your password
                 </p>
               </div>
               <span

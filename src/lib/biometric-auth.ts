@@ -123,7 +123,10 @@ export async function checkBiometricSupport(): Promise<{
   if (await isNativeCapacitor()) {
     try {
       const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-      const result = await NativeBiometric.isAvailable({ useFallback: true });
+      const result = await NativeBiometric.isAvailable({
+        useFallback: true,
+        preferMultipleBiometryType: true,
+      });
       const mapped = mapNativeBiometryType(result.biometryType);
       return {
         supported: result.isAvailable,
@@ -248,7 +251,10 @@ export async function registerBiometric(companyName = 'Siriman Motor Works'): Pr
   return credId;
 }
 
-export async function authenticateBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
+export async function authenticateBiometric(
+  companyName = 'Siriman Motor Works',
+  preferredMethod?: 'face' | 'fingerprint'
+): Promise<string> {
   const credId = getStoredBiometricId();
   if (!credId) {
     throw new Error(
@@ -257,16 +263,23 @@ export async function authenticateBiometric(companyName = 'Siriman Motor Works')
   }
 
   if (await isNativeCapacitor()) {
-    const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-    const available = await NativeBiometric.isAvailable({ useFallback: true });
-    const { biometryLabel } = mapNativeBiometryType(available.biometryType);
+    const { NativeBiometric, BiometryType } = await import('@capgo/capacitor-native-biometric');
+    const isFace = preferredMethod === 'face';
+    const isFingerprint = preferredMethod === 'fingerprint';
+    const label = isFace ? 'Face Unlock' : isFingerprint ? 'Fingerprint' : 'Biometric Unlock';
+
     await NativeBiometric.verifyIdentity({
       title: companyName,
-      subtitle: biometryLabel,
-      reason: `Verify ${biometryLabel} to unlock`,
+      subtitle: label,
+      reason: `Verify ${label} to unlock`,
       negativeButtonText: 'Cancel',
       useFallback: true,
       maxAttempts: 3,
+      ...(isFace
+        ? { allowedBiometryTypes: [BiometryType.FACE_AUTHENTICATION, BiometryType.FACE_ID] }
+        : isFingerprint
+        ? { allowedBiometryTypes: [BiometryType.FINGERPRINT, BiometryType.TOUCH_ID] }
+        : {}),
     });
     return credId;
   }
