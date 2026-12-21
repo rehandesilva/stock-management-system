@@ -4,8 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Fingerprint, Lock, ScanFace, ShieldCheck } from 'lucide-react';
 import {
   authenticateBiometric,
+  checkBiometricSupport,
   getStoredBiometricId,
-  isWebAuthnSupported,
 } from '@/lib/biometric-auth';
 
 interface LockScreenProps {
@@ -25,11 +25,10 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
 
   useEffect(() => {
     let active = true;
-    Promise.resolve().then(() => {
+    checkBiometricSupport().then((support) => {
       if (!active) return;
-      const check = isWebAuthnSupported();
-      setBiometricSupported(check.supported);
-      setBiometricReason(check.reason || '');
+      setBiometricSupported(support.supported);
+      setBiometricReason(support.isNative && support.supported ? '' : support.reason || '');
       setBiometricReady(Boolean(getStoredBiometricId()));
     });
     return () => {
@@ -69,7 +68,7 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
     setBiometricLoading(method);
     setError('');
     try {
-      const credentialId = await authenticateBiometric();
+      const credentialId = await authenticateBiometric(companyName);
       const res = await fetch('/api/auth/unlock', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

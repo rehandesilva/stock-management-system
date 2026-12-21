@@ -37,7 +37,27 @@ export function clearStoredBiometricId(): void {
   localStorage.removeItem(BIOMETRIC_CRED_KEY);
 }
 
+export async function isNativeCapacitor(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
 export async function isPlatformBiometricAvailable(): Promise<boolean> {
+  if (await isNativeCapacitor()) {
+    try {
+      const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+      const result = await NativeBiometric.isAvailable({ useFallback: false });
+      return result.isAvailable;
+    } catch {
+      return false;
+    }
+  }
+
   if (
     typeof window === 'undefined' ||
     !window.isSecureContext ||
@@ -72,7 +92,64 @@ export function isWebAuthnSupported(): { supported: boolean; reason?: string } {
   return { supported: true };
 }
 
+export async function checkBiometricSupport(): Promise<{
+  supported: boolean;
+  isNative: boolean;
+  reason?: string;
+}> {
+  if (await isNativeCapacitor()) {
+    try {
+      const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+      const result = await NativeBiometric.isAvailable({ useFallback: false });
+      return {
+        supported: result.isAvailable,
+        isNative: true,
+        reason: result.isAvailable
+          ? undefined
+          : 'No Face or Fingerprint is enrolled on this device.',
+      };
+    } catch {
+      return {
+        supported: false,
+        isNative: true,
+        reason: 'Biometric hardware is unavailable on this device.',
+      };
+    }
+  }
+
+  const webAuthn = isWebAuthnSupported();
+  if (!webAuthn.supported) {
+    return { supported: false, isNative: false, reason: webAuthn.reason };
+  }
+  const bioAvailable = await isPlatformBiometricAvailable();
+  return {
+    supported: true,
+    isNative: false,
+    reason: !bioAvailable
+      ? 'Built-in sensor not detected automatically; you can still try registering a passkey or phone biometric.'
+      : undefined,
+  };
+}
+
 export async function registerBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
+  if (await isNativeCapacitor()) {
+    const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+    const available = await NativeBiometric.isAvailable({ useFallback: false });
+    if (!available.isAvailable) {
+      throw new Error('No Face or Fingerprint is enrolled on this device.');
+    }
+    await NativeBiometric.verifyIdentity({
+      title: companyName,
+      subtitle: 'Enable Face / Fingerprint Unlock',
+      reason: 'Verify your identity to enable biometric unlock',
+      negativeButtonText: 'Cancel',
+      maxAttempts: 3,
+    });
+    const nativeId = 'native-biometric-enabled';
+    localStorage.setItem(BIOMETRIC_CRED_KEY, nativeId);
+    return nativeId;
+  }
+
   const check = isWebAuthnSupported();
   if (!check.supported) {
     throw new Error(check.reason || 'Biometric authentication is not supported in this browser.');
@@ -134,17 +211,29 @@ export async function registerBiometric(companyName = 'Siriman Motor Works'): Pr
   return credId;
 }
 
-export async function authenticateBiometric(): Promise<string> {
-  const check = isWebAuthnSupported();
-  if (!check.supported || !navigator.credentials?.get) {
-    throw new Error(check.reason || 'Biometric authentication is not supported in this browser.');
-  }
-
+export async function authenticateBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
   const credId = getStoredBiometricId();
   if (!credId) {
     throw new Error(
-      'Face / Fingerprint unlock is not set up on this site yet. Unlock with password first, then enable it in Settings.'
+      'Face / Fingerprint unlock is not set up on this device yet. Unlock with password first, then enable it in Settings.'
     );
+  }
+
+  if (await isNativeCapacitor()) {
+    const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+    await NativeBiometric.verifyIdentity({
+      title: companyName,
+      subtitle: 'Unlock System',
+      reason: 'Verify your identity to unlock',
+      negativeButtonText: 'Cancel',
+      maxAttempts: 3,
+    });
+    return credId;
+  }
+
+  const check = isWebAuthnSupported();
+  if (!check.supported || !navigator.credentials?.get) {
+    throw new Error(check.reason || 'Biometric authentication is not supported in this browser.');
   }
 
   const assertion = (await navigator.credentials.get({

@@ -7,10 +7,9 @@ import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import {
+  checkBiometricSupport,
   clearStoredBiometricId,
   getStoredBiometricId,
-  isPlatformBiometricAvailable,
-  isWebAuthnSupported,
   registerBiometric,
 } from '@/lib/biometric-auth';
 import type { CategoryDTO, SubcategoryDTO } from '@/types/inventory';
@@ -71,19 +70,14 @@ export default function SettingsPage() {
     Promise.all([
       api.getCategories(),
       api.getBackupStatus().catch(() => null),
-      isPlatformBiometricAvailable(),
+      checkBiometricSupport(),
     ])
-      .then(([data, backup, bioAvailable]) => {
+      .then(([data, backup, bioSupport]) => {
         if (!active) return;
         setCategories(data);
         if (backup) setBackupStatus(backup);
-        const webAuthn = isWebAuthnSupported();
-        setBiometricSupported(webAuthn.supported);
-        setWebAuthnReason(
-          webAuthn.supported && !bioAvailable
-            ? 'Built-in sensor not detected automatically; you can still try registering a passkey or phone biometric.'
-            : webAuthn.reason || ''
-        );
+        setBiometricSupported(bioSupport.supported);
+        setWebAuthnReason(bioSupport.reason || '');
         setBiometricEnabled(Boolean(getStoredBiometricId()));
       })
       .finally(() => {
