@@ -6,6 +6,7 @@ import {
   authenticateBiometric,
   checkBiometricSupport,
   getStoredBiometricId,
+  type BiometryKind,
 } from '@/lib/biometric-auth';
 
 interface LockScreenProps {
@@ -22,12 +23,18 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
   const [biometricReady, setBiometricReady] = useState(false);
   const [biometricSupported, setBiometricSupported] = useState(true);
   const [biometricReason, setBiometricReason] = useState('');
+  const [isNativeApp, setIsNativeApp] = useState(false);
+  const [biometryKind, setBiometryKind] = useState<BiometryKind>('biometric');
+  const [biometryLabel, setBiometryLabel] = useState('Biometric Unlock');
 
   useEffect(() => {
     let active = true;
     checkBiometricSupport().then((support) => {
       if (!active) return;
       setBiometricSupported(support.supported);
+      setIsNativeApp(support.isNative);
+      setBiometryKind(support.biometryKind);
+      setBiometryLabel(support.biometryLabel);
       setBiometricReason(support.isNative && support.supported ? '' : support.reason || '');
       setBiometricReady(Boolean(getStoredBiometricId()));
     });
@@ -146,38 +153,56 @@ export default function LockScreen({ companyName, onUnlocked }: LockScreenProps)
             <div className="flex-grow border-t border-slate-200" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          {isNativeApp ? (
             <button
               type="button"
               disabled={loading || biometricLoading !== null}
-              onClick={() => handleBiometricUnlock('face')}
-              className="flex flex-col items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border border-slate-200 hover:border-[#d97706] hover:bg-amber-50/40 disabled:opacity-60 transition-colors"
+              onClick={() => handleBiometricUnlock(biometryKind === 'face' ? 'face' : 'fingerprint')}
+              className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-2xl border border-slate-200 hover:border-[#d97706] hover:bg-amber-50/40 disabled:opacity-60 transition-colors"
             >
-              <ScanFace className="w-6 h-6 text-[#d97706]" />
+              {biometryKind === 'face' ? (
+                <ScanFace className="w-5 h-5 text-[#d97706]" />
+              ) : (
+                <Fingerprint className="w-5 h-5 text-[#d97706]" />
+              )}
               <span className="text-xs font-semibold text-slate-800">
-                {biometricLoading === 'face' ? 'Verifying...' : 'Face Unlock'}
+                {biometricLoading !== null ? 'Verifying...' : biometryLabel}
               </span>
             </button>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={loading || biometricLoading !== null}
+                onClick={() => handleBiometricUnlock('face')}
+                className="flex flex-col items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border border-slate-200 hover:border-[#d97706] hover:bg-amber-50/40 disabled:opacity-60 transition-colors"
+              >
+                <ScanFace className="w-6 h-6 text-[#d97706]" />
+                <span className="text-xs font-semibold text-slate-800">
+                  {biometricLoading === 'face' ? 'Verifying...' : 'Face Unlock'}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              disabled={loading || biometricLoading !== null}
-              onClick={() => handleBiometricUnlock('fingerprint')}
-              className="flex flex-col items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border border-slate-200 hover:border-[#d97706] hover:bg-amber-50/40 disabled:opacity-60 transition-colors"
-            >
-              <Fingerprint className="w-6 h-6 text-[#d97706]" />
-              <span className="text-xs font-semibold text-slate-800">
-                {biometricLoading === 'fingerprint' ? 'Verifying...' : 'Fingerprint'}
-              </span>
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={loading || biometricLoading !== null}
+                onClick={() => handleBiometricUnlock('fingerprint')}
+                className="flex flex-col items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border border-slate-200 hover:border-[#d97706] hover:bg-amber-50/40 disabled:opacity-60 transition-colors"
+              >
+                <Fingerprint className="w-6 h-6 text-[#d97706]" />
+                <span className="text-xs font-semibold text-slate-800">
+                  {biometricLoading === 'fingerprint' ? 'Verifying...' : 'Fingerprint'}
+                </span>
+              </button>
+            </div>
+          )}
 
           <p className="text-[11px] text-center text-slate-400">
             {!biometricSupported
               ? biometricReason || 'WebAuthn is unavailable on this browser.'
               : biometricReady
-              ? 'Biometrics enabled on this site.'
-              : 'Tip: Unlock with password first, then enable Face / Fingerprint in Settings.'}
+              ? `${biometryLabel} enabled on this device.`
+              : `Tip: Unlock with password first, then enable ${biometryLabel} in Settings.`}
           </p>
         </div>
       </div>

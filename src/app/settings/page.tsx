@@ -11,6 +11,7 @@ import {
   clearStoredBiometricId,
   getStoredBiometricId,
   registerBiometric,
+  type BiometryKind,
 } from '@/lib/biometric-auth';
 import type { CategoryDTO, SubcategoryDTO } from '@/types/inventory';
 
@@ -52,6 +53,8 @@ export default function SettingsPage() {
   const [deletingItem, setDeletingItem] = useState(false);
   const [biometricSupported, setBiometricSupported] = useState(true);
   const [webAuthnReason, setWebAuthnReason] = useState('');
+  const [biometryKind, setBiometryKind] = useState<BiometryKind>('biometric');
+  const [biometryLabel, setBiometryLabel] = useState('Biometric Unlock');
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [registeringBio, setRegisteringBio] = useState(false);
 
@@ -77,6 +80,8 @@ export default function SettingsPage() {
         setCategories(data);
         if (backup) setBackupStatus(backup);
         setBiometricSupported(bioSupport.supported);
+        setBiometryKind(bioSupport.biometryKind);
+        setBiometryLabel(bioSupport.biometryLabel);
         setWebAuthnReason(bioSupport.reason || '');
         setBiometricEnabled(Boolean(getStoredBiometricId()));
       })
@@ -362,7 +367,7 @@ export default function SettingsPage() {
                   Security &amp; Biometric Unlock
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Use Face Unlock or Fingerprint (Windows Hello / Touch ID) alongside your password
+                  Use {biometryLabel} alongside your password
                 </p>
               </div>
               <span
@@ -388,12 +393,16 @@ export default function SettingsPage() {
                 onClick={handleEnableBiometric}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
               >
-                <ScanFace className="w-4 h-4" />
+                {biometryKind === 'face' ? (
+                  <ScanFace className="w-4 h-4" />
+                ) : (
+                  <Fingerprint className="w-4 h-4" />
+                )}
                 {registeringBio
                   ? 'Registering...'
                   : biometricEnabled
-                    ? 'Re-register Face / Fingerprint'
-                    : 'Enable Face / Fingerprint'}
+                    ? `Re-register ${biometryLabel}`
+                    : `Enable ${biometryLabel}`}
               </button>
               {biometricEnabled && (
                 <button

@@ -92,26 +92,53 @@ export function isWebAuthnSupported(): { supported: boolean; reason?: string } {
   return { supported: true };
 }
 
+export type BiometryKind = 'fingerprint' | 'face' | 'multiple' | 'biometric';
+
+function mapNativeBiometryType(biometryType: number): {
+  biometryKind: BiometryKind;
+  biometryLabel: string;
+} {
+  switch (biometryType) {
+    case 2: // BiometryType.FACE_ID
+      return { biometryKind: 'face', biometryLabel: 'Face ID' };
+    case 4: // BiometryType.FACE_AUTHENTICATION
+      return { biometryKind: 'face', biometryLabel: 'Face Unlock' };
+    case 1: // BiometryType.TOUCH_ID
+    case 3: // BiometryType.FINGERPRINT
+      return { biometryKind: 'fingerprint', biometryLabel: 'Fingerprint' };
+    case 6: // BiometryType.MULTIPLE
+      return { biometryKind: 'multiple', biometryLabel: 'Biometric Unlock' };
+    default:
+      return { biometryKind: 'biometric', biometryLabel: 'Biometric Unlock' };
+  }
+}
+
 export async function checkBiometricSupport(): Promise<{
   supported: boolean;
   isNative: boolean;
+  biometryKind: BiometryKind;
+  biometryLabel: string;
   reason?: string;
 }> {
   if (await isNativeCapacitor()) {
     try {
       const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-      const result = await NativeBiometric.isAvailable({ useFallback: false });
+      const result = await NativeBiometric.isAvailable({ useFallback: true });
+      const mapped = mapNativeBiometryType(result.biometryType);
       return {
         supported: result.isAvailable,
         isNative: true,
+        ...mapped,
         reason: result.isAvailable
           ? undefined
-          : 'No Face or Fingerprint is enrolled on this device.',
+          : 'No biometric authentication is enrolled on this device.',
       };
     } catch {
       return {
         supported: false,
         isNative: true,
+        biometryKind: 'biometric',
+        biometryLabel: 'Biometric Unlock',
         reason: 'Biometric hardware is unavailable on this device.',
       };
     }
@@ -119,12 +146,20 @@ export async function checkBiometricSupport(): Promise<{
 
   const webAuthn = isWebAuthnSupported();
   if (!webAuthn.supported) {
-    return { supported: false, isNative: false, reason: webAuthn.reason };
+    return {
+      supported: false,
+      isNative: false,
+      biometryKind: 'biometric',
+      biometryLabel: 'Biometric Unlock',
+      reason: webAuthn.reason,
+    };
   }
   const bioAvailable = await isPlatformBiometricAvailable();
   return {
     supported: true,
     isNative: false,
+    biometryKind: 'multiple',
+    biometryLabel: 'Biometric Unlock',
     reason: !bioAvailable
       ? 'Built-in sensor not detected automatically; you can still try registering a passkey or phone biometric.'
       : undefined,
@@ -134,15 +169,17 @@ export async function checkBiometricSupport(): Promise<{
 export async function registerBiometric(companyName = 'Siriman Motor Works'): Promise<string> {
   if (await isNativeCapacitor()) {
     const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-    const available = await NativeBiometric.isAvailable({ useFallback: false });
+    const available = await NativeBiometric.isAvailable({ useFallback: true });
     if (!available.isAvailable) {
-      throw new Error('No Face or Fingerprint is enrolled on this device.');
+      throw new Error('No biometric authentication is enrolled on this device.');
     }
+    const { biometryLabel } = mapNativeBiometryType(available.biometryType);
     await NativeBiometric.verifyIdentity({
       title: companyName,
-      subtitle: 'Enable Face / Fingerprint Unlock',
-      reason: 'Verify your identity to enable biometric unlock',
+      subtitle: `Enable ${biometryLabel}`,
+      reason: `Verify ${biometryLabel} to enable quick unlock`,
       negativeButtonText: 'Cancel',
+      useFallback: true,
       maxAttempts: 3,
     });
     const nativeId = 'native-biometric-enabled';
@@ -221,11 +258,14 @@ export async function authenticateBiometric(companyName = 'Siriman Motor Works')
 
   if (await isNativeCapacitor()) {
     const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+    const available = await NativeBiometric.isAvailable({ useFallback: true });
+    const { biometryLabel } = mapNativeBiometryType(available.biometryType);
     await NativeBiometric.verifyIdentity({
       title: companyName,
-      subtitle: 'Unlock System',
-      reason: 'Verify your identity to unlock',
+      subtitle: biometryLabel,
+      reason: `Verify ${biometryLabel} to unlock`,
       negativeButtonText: 'Cancel',
+      useFallback: true,
       maxAttempts: 3,
     });
     return credId;
