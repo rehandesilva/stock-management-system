@@ -372,11 +372,10 @@ export default function SettingsPage() {
                 </p>
               </div>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-                  biometricEnabled
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${biometricEnabled
                     ? 'bg-emerald-100 text-emerald-700'
                     : 'bg-slate-100 text-slate-600'
-                }`}
+                  }`}
               >
                 {biometricEnabled ? 'Enabled' : 'Not Set'}
               </span>
@@ -399,8 +398,8 @@ export default function SettingsPage() {
                 {registeringBio
                   ? 'Registering...'
                   : biometricEnabled
-                  ? 'Re-register Face / Fingerprint'
-                  : 'Enable Face / Fingerprint'}
+                    ? 'Re-register Face / Fingerprint'
+                    : 'Enable Face / Fingerprint'}
               </button>
               {biometricEnabled && (
                 <button
@@ -421,23 +420,20 @@ export default function SettingsPage() {
                   <Database className="w-4 h-4 text-[#d97706]" />
                   Database Backup
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Automatically syncs every change to your backup MongoDB
-                </p>
+
               </div>
               {backupStatus && (
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-                    backupStatus.connected
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${backupStatus.connected
                       ? 'bg-emerald-100 text-emerald-700'
                       : 'bg-rose-100 text-rose-700'
-                  }`}
+                    }`}
                 >
                   {backupStatus.connected
                     ? 'Connected'
                     : backupStatus.configured
-                    ? 'Disconnected'
-                    : 'Not Set'}
+                      ? 'Disconnected'
+                      : 'Not Set'}
                 </span>
               )}
             </div>
