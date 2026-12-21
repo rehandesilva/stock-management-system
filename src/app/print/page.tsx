@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileDown, Printer, Search, Share2, X } from 'lucide-react';
+import { FileDown, History, Printer, Search, Share2, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { generateInventoryPdf, shareInventoryPdfWhatsApp } from '@/lib/order-pdf';
+import {
+  generateHistoryPdf,
+  generateInventoryPdf,
+  shareInventoryPdfWhatsApp,
+} from '@/lib/order-pdf';
 import { useAppContext } from '@/components/AppContext';
-import type { CategoryDTO, VariantDTO } from '@/types/inventory';
+import Modal from '@/components/Modal';
+import type { CategoryDTO, StockTransactionDTO, VariantDTO } from '@/types/inventory';
 
 export default function PrintPage() {
   const { settings, notify } = useAppContext();
@@ -20,6 +25,18 @@ export default function PrintPage() {
   const [stockStatus, setStockStatus] = useState<'' | 'low' | 'in' | 'out'>('');
   const [includePrice, setIncludePrice] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyTitle, setHistoryTitle] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyItems, setHistoryItems] = useState<
+    Array<StockTransactionDTO & { itemLabel?: string }>
+  >([]);
+  const [historyTypeFilter, setHistoryTypeFilter] = useState<'' | 'IN' | 'OUT' | 'RETURN'>('');
+  const [historyFromDate, setHistoryFromDate] = useState('');
+  const [historyToDate, setHistoryToDate] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
 
   const currency = settings?.currencySymbol || 'LKR';
 
@@ -152,6 +169,209 @@ export default function PrintPage() {
     }
   };
 
+  const selectedVariants = useMemo(
+    () => filteredVariants.filter((v) => selectedIds[v._id]),
+    [filteredVariants, selectedIds]
+  );
+
+  const allFilteredSelected =
+    filteredVariants.length > 0 &&
+    filteredVariants.every((v) => Boolean(selectedIds[v._id]));
+
+  const toggleSelectRow = (id: string) => {
+    setSelectedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => {
+        const next = { ...prev };
+        for (const v of filteredVariants) {
+          delete next[v._id];
+        }
+        return next;
+      });
+      return;
+    }
+    const next = { ...selectedIds };
+    for (const v of filteredVariants) {
+      next[v._id] = true;
+    }
+    setSelectedIds(next);
+  };
+
+  const filteredHistoryItems = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return historyItems.filter((tx) => {
+      if (historyTypeFilter && tx.type !== historyTypeFilter) return false;
+      if (historyFromDate && tx.date < historyFromDate) return false;
+      if (historyToDate && tx.date > historyToDate) return false;
+      if (q) {
+        const text = [tx.itemLabel, tx.note, tx.invoiceNumber, tx.customerName, tx.date]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [historyItems, historyTypeFilter, historyFromDate, historyToDate, historySearch]);
+
+  const hasHistoryFilters = Boolean(
+    historyTypeFilter || historyFromDate || historyToDate || historySearch
+  );
+
+  const resetHistoryFilters = () => {
+    setHistoryTypeFilter('');
+    setHistoryFromDate('');
+    setHistoryToDate('');
+    setHistorySearch('');
+  };
+
+  const handleViewRowHistory = async (variant: VariantDTO) => {
+    setHistoryTitle(`${variant.sizeName} — History`);
+    setHistoryItems([]);
+    resetHistoryFilters();
+    setHistoryLoading(true);
+    setHistoryOpen(true);
+    try {
+      const txs = await api.getTransactions({ variantId: variant._id });
+      setHistoryItems(txs);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to load history', 'error');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleViewFilteredHistory = async () => {
+    const targetVariants = selectedVariants.length > 0 ? selectedVariants : filteredVariants;
+    if (targetVariants.length === 0) {
+      notify('No matching records to view history for.', 'warning');
+      return;
+    }
+    setHistoryTitle(
+      selectedVariants.length > 0
+        ? `History (${targetVariants.length} selected items)`
+        : `History (${targetVariants.length} filtered items)`
+    );
+    setHistoryItems([]);
+    resetHistoryFilters();
+    setHistoryLoading(true);
+    setHistoryOpen(true);
+    try {
+      const variantMap = new Map(targetVariants.map((v) => [v._id, v]));
+      const txs = await api.getTransactions();
+      const relevant = txs
+        .filter((tx) => variantMap.has(String(tx.variantId)))
+        .map((tx) => {
+          const v = variantMap.get(String(tx.variantId));
+          return {
+            ...tx,
+            itemLabel: v
+              ? `${v.sizeName}${v.partNumber ? ` (#${v.partNumber})` : ''}`
+              : undefined,
+          };
+        });
+      setHistoryItems(relevant);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to load history', 'error');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleDownloadHistoryPdf = async () => {
+    if (filteredHistoryItems.length === 0) {
+      notify('No history records to export.', 'warning');
+      return;
+    }
+    const { doc, filename } = await generateHistoryPdf({
+      storeName: settings?.companyName || 'Siriman Motor Works',
+      title: historyTitle || 'Stock History',
+      items: filteredHistoryItems.map((tx) => ({
+        date: tx.date,
+        type: tx.type,
+        itemLabel: tx.itemLabel,
+        quantity: tx.quantity,
+        previousStock: tx.previousStock,
+        newStock: tx.newStock,
+        note: tx.note || tx.invoiceNumber || tx.customerName || '',
+      })),
+    });
+    doc.save(filename);
+    notify(`Downloaded ${filename}`, 'success');
+  };
+
+  const handlePrintHistory = () => {
+    if (filteredHistoryItems.length === 0) {
+      notify('No history records to print.', 'warning');
+      return;
+    }
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) {
+      notify('Please allow pop-ups to print history.', 'warning');
+      return;
+    }
+    const esc = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    const hasItemLabels = filteredHistoryItems.some((tx) => Boolean(tx.itemLabel));
+    const rowsHtml = filteredHistoryItems
+      .map((tx) => {
+        const noteText = tx.note || tx.invoiceNumber || tx.customerName || '—';
+        const qtyPrefix = tx.type === 'IN' ? '+' : tx.type === 'OUT' ? '-' : '';
+        return `<tr>
+          <td>${esc(tx.date)}</td>
+          ${hasItemLabels ? `<td>${esc(tx.itemLabel || '—')}</td>` : ''}
+          <td>${esc(tx.type)}</td>
+          <td class="num">${esc(`${qtyPrefix}${tx.quantity}`)}</td>
+          <td class="num">${tx.previousStock} &rarr; ${tx.newStock}</td>
+          <td>${esc(noteText)}</td>
+        </tr>`;
+      })
+      .join('');
+
+    printWin.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>${esc(historyTitle || 'Stock History')}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; padding: 24px; color: #0f172a; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    p { font-size: 12px; color: #475569; margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: #475569; }
+    td.num, th.num { text-align: right; }
+  </style>
+</head>
+<body>
+  <h1>${esc(settings?.companyName || 'Siriman Motor Works')} — ${esc(historyTitle || 'Stock History')}</h1>
+  <p>Printed: ${new Date().toLocaleDateString()} · Records: ${filteredHistoryItems.length}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        ${hasItemLabels ? '<th>Item</th>' : ''}
+        <th>Type</th>
+        <th class="num">Qty</th>
+        <th class="num">Stock Change</th>
+        <th>Note</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+</body>
+</html>`);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
+  };
+
   return (
     <div className="space-y-4">
       <div className="no-print bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#334155] rounded-b-[28px] lg:rounded-3xl px-5 pt-6 pb-6 text-white shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -162,6 +382,14 @@ export default function PrintPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleViewFilteredHistory}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold"
+          >
+            <History className="w-4 h-4" />
+            History ({selectedVariants.length || filteredVariants.length})
+          </button>
           <button
             type="button"
             onClick={handleDownloadPdf}
@@ -308,6 +536,15 @@ export default function PrintPage() {
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
                 <tr>
+                  <th className="no-print px-3 py-2.5 w-9">
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all visible items"
+                      className="h-4 w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer"
+                    />
+                  </th>
                   <th className="px-4 py-2.5 font-semibold">Category</th>
                   <th className="px-4 py-2.5 font-semibold">Part No.</th>
                   <th className="px-4 py-2.5 font-semibold">Brand</th>
@@ -315,24 +552,34 @@ export default function PrintPage() {
                   {includePrice && <th className="px-4 py-2.5 font-semibold text-right">Price</th>}
                   <th className="px-4 py-2.5 font-semibold text-right">Stock</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Min</th>
+                  <th className="no-print px-4 py-2.5 font-semibold text-right">History</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={includePrice ? 7 : 6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={includePrice ? 9 : 8} className="px-4 py-8 text-center text-slate-500">
                       Loading stock sheet...
                     </td>
                   </tr>
                 ) : filteredVariants.length === 0 ? (
                   <tr>
-                    <td colSpan={includePrice ? 7 : 6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={includePrice ? 9 : 8} className="px-4 py-8 text-center text-slate-500">
                       No models match the selected filters.
                     </td>
                   </tr>
                 ) : (
                   filteredVariants.map((v) => (
                     <tr key={v._id}>
+                      <td className="no-print px-3 py-2.5">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedIds[v._id])}
+                          onChange={() => toggleSelectRow(v._id)}
+                          aria-label={`Select ${v.sizeName}`}
+                          className="h-4 w-4 rounded border-slate-300 text-[#d97706] focus:ring-[#d97706] cursor-pointer"
+                        />
+                      </td>
                       <td className="px-4 py-2.5 text-slate-600">
                         {v.category?.name || '—'}
                         {v.subcategory?.name ? (
@@ -357,6 +604,16 @@ export default function PrintPage() {
                         {v.currentStock}
                       </td>
                       <td className="px-4 py-2.5 text-right text-slate-500">{v.minStockCount}</td>
+                      <td className="no-print px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleViewRowHistory(v)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          History
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -365,6 +622,151 @@ export default function PrintPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title={historyTitle || 'Stock History'}
+      >
+        {historyLoading ? (
+          <p className="text-xs text-slate-500 py-8 text-center">Loading history records...</p>
+        ) : historyItems.length === 0 ? (
+          <p className="text-xs text-slate-500 py-8 text-center">
+            No history records found for the selected item(s).
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search note, invoice, customer, item..."
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs"
+              />
+              <select
+                value={historyTypeFilter}
+                onChange={(e) =>
+                  setHistoryTypeFilter(e.target.value as '' | 'IN' | 'OUT' | 'RETURN')
+                }
+                aria-label="Filter history by status"
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                <option value="">All Status (IN / OUT / RETURN)</option>
+                <option value="IN">IN (Stock In)</option>
+                <option value="OUT">OUT (Stock Out)</option>
+                <option value="RETURN">RETURN</option>
+              </select>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-slate-400 shrink-0">From</span>
+                <input
+                  type="date"
+                  value={historyFromDate}
+                  onChange={(e) => setHistoryFromDate(e.target.value)}
+                  aria-label="History from date"
+                  className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-slate-400 shrink-0">To</span>
+                <input
+                  type="date"
+                  value={historyToDate}
+                  onChange={(e) => setHistoryToDate(e.target.value)}
+                  aria-label="History to date"
+                  className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-500">
+                  {filteredHistoryItems.length} of {historyItems.length}{' '}
+                  {historyItems.length === 1 ? 'record' : 'records'}
+                </span>
+                {hasHistoryFilters && (
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadHistoryPdf}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintHistory}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-semibold"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print
+                </button>
+              </div>
+            </div>
+
+            {filteredHistoryItems.length === 0 ? (
+              <p className="text-xs text-slate-500 py-8 text-center">
+                No history records match the selected filters.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-[52vh] overflow-y-auto pr-1">
+                {filteredHistoryItems.map((tx) => {
+                  const badgeClass =
+                    tx.type === 'IN'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : tx.type === 'RETURN'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-rose-100 text-rose-700';
+
+                  return (
+                    <div key={tx._id} className="py-2.5 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass}`}
+                          >
+                            {tx.type}
+                          </span>
+                          {tx.itemLabel && (
+                            <span className="text-xs font-semibold text-slate-900 truncate">
+                              {tx.itemLabel}
+                            </span>
+                          )}
+                          <span className="text-[11px] text-slate-400">{tx.date}</span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-1 break-words">
+                          {tx.note || tx.invoiceNumber || tx.customerName || '—'}
+                        </p>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p className="text-xs font-bold text-slate-900">
+                          {tx.type === 'IN' ? '+' : tx.type === 'OUT' ? '-' : ''}
+                          {tx.quantity}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {tx.previousStock} → {tx.newStock}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

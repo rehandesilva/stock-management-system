@@ -319,8 +319,9 @@ export const getCachedDashboard = unstable_cache(
       Variant.find({
         $expr: { $lte: ['$currentStock', '$minStockCount'] },
       })
-        .select('categoryId sizeName partNumber brand currentStock minStockCount')
+        .select('categoryId subcategoryId sizeName partNumber brand currentStock minStockCount')
         .populate('categoryId', 'name imageUrl')
+        .populate('subcategoryId', 'name')
         .sort({ currentStock: 1 })
         .limit(100)
         .lean(),
@@ -354,10 +355,20 @@ export const getCachedDashboard = unstable_cache(
         },
         { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
         {
+          $lookup: {
+            from: 'subcategories',
+            localField: 'variant.subcategoryId',
+            foreignField: '_id',
+            as: 'subcategory',
+          },
+        },
+        { $unwind: { path: '$subcategory', preserveNullAndEmptyArrays: true } },
+        {
           $project: {
             variantId: { $toString: '$_id' },
             categoryId: { $toString: '$variant.categoryId' },
             categoryName: { $ifNull: ['$category.name', 'Unknown'] },
+            subcategoryName: { $ifNull: ['$subcategory.name', ''] },
             sizeName: '$variant.sizeName',
             partNumber: { $ifNull: ['$variant.partNumber', ''] },
             brand: { $ifNull: ['$variant.brand', ''] },
@@ -412,10 +423,15 @@ export const getCachedDashboard = unstable_cache(
         name: string;
         imageUrl?: string;
       } | null;
+      const sub = v.subcategoryId as unknown as {
+        _id: unknown;
+        name: string;
+      } | null;
       return {
         variantId: String(v._id),
         categoryId: cat ? String(cat._id) : String(v.categoryId),
         categoryName: cat?.name || 'Unknown',
+        subcategoryName: sub?.name || '',
         categoryImageUrl: cat?.imageUrl || '',
         sizeName: v.sizeName,
         partNumber: v.partNumber || '',

@@ -65,6 +65,7 @@ export interface LowStockAlertDTO {
   variantId: string;
   categoryId: string;
   categoryName: string;
+  subcategoryName?: string;
   categoryImageUrl?: string;
   sizeName: string;
   partNumber?: string;
@@ -77,6 +78,7 @@ export interface FastMovingItemDTO {
   variantId: string;
   categoryId: string;
   categoryName: string;
+  subcategoryName?: string;
   sizeName: string;
   partNumber?: string;
   brand?: string;

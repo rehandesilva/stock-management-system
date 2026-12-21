@@ -1,5 +1,6 @@
 export interface OrderPdfItem {
   categoryName: string;
+  subcategoryName?: string;
   sizeName: string;
   partNumber?: string;
   brand?: string;
@@ -13,12 +14,14 @@ export async function generateOrderPdf({
   date,
   invoiceNumber,
   items,
+  useSubcategory = false,
 }: {
   storeName: string;
   companyName?: string;
   date: string;
   invoiceNumber?: string;
   items: OrderPdfItem[];
+  useSubcategory?: boolean;
 }) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),
@@ -44,10 +47,12 @@ export async function generateOrderPdf({
 
   autoTable(doc, {
     startY: 32,
-    head: [['#', 'Category', 'Model / Size', 'Part No.', 'Brand', 'Order Qty']],
+    head: [
+      ['#', useSubcategory ? 'Subcategory' : 'Category', 'Model / Size', 'Part No.', 'Brand', 'Order Qty'],
+    ],
     body: items.map((item, idx) => [
       String(idx + 1),
-      item.categoryName,
+      useSubcategory ? item.subcategoryName || '-' : item.categoryName,
       item.sizeName,
       item.partNumber || '-',
       item.brand || '-',
@@ -72,12 +77,14 @@ export async function shareOrderPdfWhatsApp({
   date,
   invoiceNumber,
   items,
+  useSubcategory = false,
 }: {
   storeName: string;
   companyName?: string;
   date: string;
   invoiceNumber?: string;
   items: OrderPdfItem[];
+  useSubcategory?: boolean;
 }): Promise<'shared' | 'downloaded'> {
   const { doc, filename, totalQty } = await generateOrderPdf({
     storeName,
@@ -85,6 +92,7 @@ export async function shareOrderPdfWhatsApp({
     date,
     invoiceNumber,
     items,
+    useSubcategory,
   });
   const blob = doc.output('blob');
   const file = new File([blob], filename, { type: 'application/pdf' });
@@ -96,7 +104,7 @@ export async function shareOrderPdfWhatsApp({
     invoiceNumber ? `Invoice: ${invoiceNumber}` : '',
     ...items.map(
       (item, i) =>
-        `${i + 1}. ${item.categoryName} - ${item.sizeName}${
+        `${i + 1}. ${useSubcategory ? item.subcategoryName || '-' : item.categoryName} - ${item.sizeName}${
           item.partNumber ? ` (#${item.partNumber})` : ''
         }${item.brand ? ` [${item.brand}]` : ''} : Qty ${item.qty}`
     ),
@@ -226,4 +234,63 @@ export async function shareInventoryPdfWhatsApp({
   const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
   window.open(waUrl, '_blank', 'noopener,noreferrer');
   return 'downloaded';
+}
+
+export interface HistoryPdfItem {
+  date: string;
+  type: string;
+  itemLabel?: string;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  note?: string;
+}
+
+export async function generateHistoryPdf({
+  storeName,
+  title,
+  items,
+}: {
+  storeName: string;
+  title: string;
+  items: HistoryPdfItem[];
+}) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF();
+  const today = new Date().toISOString().slice(0, 10);
+
+  doc.setFontSize(15);
+  doc.text(`${storeName || 'Siriman Motor Works'} — ${title}`, 14, 18);
+
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text(`Printed: ${today}   |   Records: ${items.length}`, 14, 25);
+
+  const hasItemLabels = items.some((i) => Boolean(i.itemLabel));
+  const head = hasItemLabels
+    ? [['Date', 'Item', 'Type', 'Qty', 'Stock Change', 'Note']]
+    : [['Date', 'Type', 'Qty', 'Stock Change', 'Note']];
+
+  const body = items.map((tx) => {
+    const qtyText = `${tx.type === 'IN' ? '+' : tx.type === 'OUT' ? '-' : ''}${tx.quantity}`;
+    const stockChange = `${tx.previousStock} -> ${tx.newStock}`;
+    if (hasItemLabels) {
+      return [tx.date, tx.itemLabel || '-', tx.type, qtyText, stockChange, tx.note || '-'];
+    }
+    return [tx.date, tx.type, qtyText, stockChange, tx.note || '-'];
+  });
+
+  autoTable(doc, {
+    startY: 31,
+    head,
+    body,
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    headStyles: { fillColor: [15, 23, 42] },
+  });
+
+  return { doc, filename: `stock-history-${today}.pdf` };
 }
