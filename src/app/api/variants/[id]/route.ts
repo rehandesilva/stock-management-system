@@ -69,6 +69,9 @@ export async function PATCH(
     if (body.barcode !== undefined) {
       update.barcode = String(body.barcode).trim();
     }
+    if (body.location !== undefined) {
+      update.location = String(body.location).trim().toUpperCase();
+    }
     if (body.brand !== undefined) {
       update.brand = String(body.brand).trim();
     }

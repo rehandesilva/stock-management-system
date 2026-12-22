@@ -47,6 +47,7 @@ export default function VariantDetailPage() {
   const [editSizeName, setEditSizeName] = useState('');
   const [editPartNumber, setEditPartNumber] = useState('');
   const [editBrand, setEditBrand] = useState('');
+  const [editLocation, setEditLocation] = useState('');
   const [editSubcategoryId, setEditSubcategoryId] = useState('');
   const [editUnitPrice, setEditUnitPrice] = useState('0');
   const [editMinStock, setEditMinStock] = useState('5');
@@ -157,6 +158,7 @@ export default function VariantDetailPage() {
     setEditSizeName(variant.sizeName);
     setEditPartNumber(variant.partNumber || '');
     setEditBrand(variant.brand || '');
+    setEditLocation(variant.location || '');
     setEditSubcategoryId(variant.subcategoryId || '');
     setEditUnitPrice(variant.unitPrice ? String(variant.unitPrice) : '');
     setEditMinStock(String(variant.minStockCount ?? 5));
@@ -176,6 +178,7 @@ export default function VariantDetailPage() {
       const res = await api.updateVariant(variant._id, {
         sizeName: editSizeName.trim(),
         partNumber: editPartNumber.trim(),
+        location: editLocation.trim().toUpperCase(),
         brand: editBrand.trim(),
         subcategoryId: editSubcategoryId || null,
         unitPrice: parsedPrice,
@@ -252,9 +255,16 @@ export default function VariantDetailPage() {
           </div>
         </div>
 
-        <h1 className="text-2xl font-bold tracking-tight">
-          {variant?.sizeName || (loading ? 'Loading...' : 'Model')}
-        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">
+            {variant?.sizeName || (loading ? 'Loading...' : 'Model')}
+          </h1>
+          {variant?.location && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/20 border border-white/25 text-xs font-bold text-white">
+              {variant.location}
+            </span>
+          )}
+        </div>
         {variant && (
           <p className="text-xs text-white/90 mt-1">
             {[
@@ -499,13 +509,24 @@ export default function VariantDetailPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Brand</label>
               <input
                 value={editBrand}
                 onChange={(e) => setEditBrand(e.target.value)}
                 placeholder="e.g. Bosch, Denso"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Location (Cupboard / Rack)
+              </label>
+              <input
+                value={editLocation}
+                onChange={(e) => setEditLocation(e.target.value.toUpperCase())}
+                placeholder="e.g. C-1, R-2"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
           </div>

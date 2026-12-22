@@ -208,6 +208,7 @@ export const api = {
     sizeName: string;
     partNumber?: string;
     barcode?: string;
+    location?: string;
     brand?: string;
     unitPrice: number;
     currentStock: number;
@@ -222,6 +223,7 @@ export const api = {
       sizeName?: string;
       partNumber?: string;
       barcode?: string;
+      location?: string;
       brand?: string;
       subcategoryId?: string | null;
       unitPrice?: number;

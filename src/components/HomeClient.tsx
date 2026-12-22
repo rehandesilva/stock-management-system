@@ -58,6 +58,7 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
   const [newSizeName, setNewSizeName] = useState('');
   const [newPartNumber, setNewPartNumber] = useState('');
   const [newBrand, setNewBrand] = useState('');
+  const [newLocation, setNewLocation] = useState('');
   const [newUnitPrice, setNewUnitPrice] = useState('');
   const [newCurrentStock, setNewCurrentStock] = useState('0');
   const [newMinStockCount, setNewMinStockCount] = useState(
@@ -176,6 +177,7 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
         setNewSizeName('');
         setNewPartNumber('');
         setNewBrand('');
+        setNewLocation('');
         setNewUnitPrice('');
         setNewCurrentStock('0');
         setNewMinStockCount(String(settings?.defaultMinStockLevel ?? 3));
@@ -270,6 +272,7 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
         sizeName: newSizeName.trim(),
         partNumber: newPartNumber.trim(),
         barcode: newBarcode.trim(),
+        location: newLocation.trim().toUpperCase(),
         brand: newBrand.trim(),
         unitPrice: parsedPrice,
         currentStock: Number(newCurrentStock),
@@ -414,9 +417,16 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
                       >
                         <div>
                           <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-bold text-base text-slate-900 truncate">
-                              {v.sizeName}
-                            </h3>
+                            <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                              <h3 className="font-bold text-base text-slate-900 truncate">
+                                {v.sizeName}
+                              </h3>
+                              {v.location && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 shrink-0">
+                                  {v.location}
+                                </span>
+                              )}
+                            </div>
                             <span className="text-xl font-bold text-slate-900 leading-none shrink-0">
                               {v.currentStock}
                             </span>
@@ -756,6 +766,18 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
                 onChange={(e) => setNewBrand(e.target.value)}
                 placeholder="e.g. Bosch, Denso"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Location (Cupboard / Rack)
+              </label>
+              <input
+                value={newLocation}
+                onChange={(e) => setNewLocation(e.target.value.toUpperCase())}
+                placeholder="e.g. C-1, R-2"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
 

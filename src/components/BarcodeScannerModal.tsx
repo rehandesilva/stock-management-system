@@ -43,6 +43,36 @@ export default function BarcodeScannerModal({
       isScanning?: boolean;
     } | null = null;
 
+    const safeStopScanner = (
+      instance: { stop: () => Promise<void>; clear: () => void; isScanning?: boolean } | null,
+      afterStop?: () => void
+    ) => {
+      if (!instance) {
+        afterStop?.();
+        return;
+      }
+      try {
+        if (instance.isScanning) {
+          instance
+            .stop()
+            .catch(() => {})
+            .finally(() => {
+              try {
+                instance.clear();
+              } catch {}
+              afterStop?.();
+            });
+          return;
+        }
+      } catch {
+        // Ignore synchronous stop errors when scanner is not running or paused
+      }
+      try {
+        instance.clear();
+      } catch {}
+      afterStop?.();
+    };
+
     const startScanner = async () => {
       setError('');
       setStarting(true);
@@ -73,21 +103,19 @@ export default function BarcodeScannerModal({
             const cleaned = decodedText.trim();
             if (!cleaned) return;
             handled = true;
-            scanner
-              .stop()
-              .catch(() => {})
-              .finally(() => {
-                try {
-                  scanner.clear();
-                } catch {}
-                onScanRef.current(cleaned);
-                onCloseRef.current();
-              });
+            safeStopScanner(scanner, () => {
+              onScanRef.current(cleaned);
+              onCloseRef.current();
+            });
           },
           () => {
             // Ignore per-frame decode misses
           }
         );
+
+        if (cancelled) {
+          safeStopScanner(scanner);
+        }
       } catch (err) {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
@@ -109,17 +137,8 @@ export default function BarcodeScannerModal({
 
     return () => {
       cancelled = true;
-      if (html5QrCode) {
-        const instance = html5QrCode;
-        instance
-          .stop()
-          .catch(() => {})
-          .finally(() => {
-            try {
-              instance.clear();
-            } catch {}
-          });
-      }
+      safeStopScanner(html5QrCode);
+      html5QrCode = null;
     };
   }, [open, containerId]);
 

@@ -49,6 +49,7 @@ export default function CategoryModelsPage() {
   const [sizeName, setSizeName] = useState('');
   const [partNumber, setPartNumber] = useState('');
   const [barcode, setBarcode] = useState('');
+  const [location, setLocation] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [brand, setBrand] = useState('');
   const [subcategoryId, setSubcategoryId] = useState('');
@@ -103,6 +104,7 @@ export default function CategoryModelsPage() {
     setSizeName('');
     setPartNumber('');
     setBarcode('');
+    setLocation('');
     setBrand('');
     setSubcategoryId(selectedSubId || subcategories[0]?._id || '');
     setUnitPrice('');
@@ -128,6 +130,7 @@ export default function CategoryModelsPage() {
         sizeName: sizeName.trim(),
         partNumber: partNumber.trim(),
         barcode: barcode.trim(),
+        location: location.trim().toUpperCase(),
         brand: brand.trim(),
         unitPrice: parsedPrice,
         currentStock: Number(currentStock),
@@ -268,6 +271,7 @@ export default function CategoryModelsPage() {
                   v.sizeName.toLowerCase().includes(q) ||
                   (v.partNumber || '').toLowerCase().includes(q) ||
                   (v.barcode || '').toLowerCase().includes(q) ||
+                  (v.location || '').toLowerCase().includes(q) ||
                   (v.brand || '').toLowerCase().includes(q) ||
                   (v.subcategory?.name || '').toLowerCase().includes(q)
                 );
@@ -285,9 +289,16 @@ export default function CategoryModelsPage() {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="font-bold text-base text-slate-900 truncate">
-                          {v.sizeName}
-                        </h2>
+                        <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                          <h2 className="font-bold text-base text-slate-900 truncate">
+                            {v.sizeName}
+                          </h2>
+                          {v.location && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 shrink-0">
+                              {v.location}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xl font-bold text-slate-900 leading-none shrink-0">
                           {v.currentStock}
                         </span>
@@ -384,13 +395,24 @@ export default function CategoryModelsPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Brand</label>
               <input
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="e.g. Bosch, Denso"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Location (Cupboard / Rack)
+              </label>
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value.toUpperCase())}
+                placeholder="e.g. C-1, R-2"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
             <div className="sm:col-span-2">

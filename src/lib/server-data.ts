@@ -167,7 +167,7 @@ export async function getCachedCategoryDetail(categoryId: string) {
           .sort({ name: 1 })
           .lean(),
         Variant.find({ categoryId })
-          .select('categoryId subcategoryId sizeName partNumber barcode brand unitPrice currentStock minStockCount')
+          .select('categoryId subcategoryId sizeName partNumber barcode location brand unitPrice currentStock minStockCount')
           .populate('subcategoryId', 'name')
           .sort({ sizeName: 1 })
           .lean(),
@@ -211,11 +211,17 @@ export async function getCachedVariants({
       if (categoryId) query.categoryId = categoryId;
       if (search) {
         const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-        query.$or = [{ sizeName: regex }, { brand: regex }, { partNumber: regex }, { barcode: regex }];
+        query.$or = [
+          { sizeName: regex },
+          { brand: regex },
+          { partNumber: regex },
+          { barcode: regex },
+          { location: regex },
+        ];
       }
 
       const variants = await Variant.find(query)
-        .select('categoryId subcategoryId sizeName partNumber barcode brand unitPrice currentStock minStockCount')
+        .select('categoryId subcategoryId sizeName partNumber barcode location brand unitPrice currentStock minStockCount')
         .populate('categoryId', 'name imageUrl color')
         .populate('subcategoryId', 'name')
         .sort({ sizeName: 1 })
