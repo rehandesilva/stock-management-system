@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ChevronLeft, Plus, Search } from 'lucide-react';
+import { ChevronLeft, Plus, ScanBarcode, Search } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useAppContext } from '@/components/AppContext';
+import BarcodeScannerModal from '@/components/BarcodeScannerModal';
 import Modal from '@/components/Modal';
 import NotificationBell from '@/components/NotificationBell';
 import type { CategoryDTO, SubcategoryDTO, VariantDTO } from '@/types/inventory';
@@ -47,6 +48,8 @@ export default function CategoryModelsPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [sizeName, setSizeName] = useState('');
   const [partNumber, setPartNumber] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [brand, setBrand] = useState('');
   const [subcategoryId, setSubcategoryId] = useState('');
   const [unitPrice, setUnitPrice] = useState('0');
@@ -99,6 +102,7 @@ export default function CategoryModelsPage() {
     setError('');
     setSizeName('');
     setPartNumber('');
+    setBarcode('');
     setBrand('');
     setSubcategoryId(selectedSubId || subcategories[0]?._id || '');
     setUnitPrice('');
@@ -123,6 +127,7 @@ export default function CategoryModelsPage() {
         subcategoryId: subcategoryId || null,
         sizeName: sizeName.trim(),
         partNumber: partNumber.trim(),
+        barcode: barcode.trim(),
         brand: brand.trim(),
         unitPrice: parsedPrice,
         currentStock: Number(currentStock),
@@ -262,6 +267,7 @@ export default function CategoryModelsPage() {
                 return (
                   v.sizeName.toLowerCase().includes(q) ||
                   (v.partNumber || '').toLowerCase().includes(q) ||
+                  (v.barcode || '').toLowerCase().includes(q) ||
                   (v.brand || '').toLowerCase().includes(q) ||
                   (v.subcategory?.name || '').toLowerCase().includes(q)
                 );
@@ -387,6 +393,25 @@ export default function CategoryModelsPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
               />
             </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Barcode</label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  placeholder="Scan or enter barcode (optional)"
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
+                >
+                  <ScanBarcode className="w-4 h-4" />
+                  Scan Barcode
+                </button>
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -465,6 +490,13 @@ export default function CategoryModelsPage() {
           </div>
         </form>
       </Modal>
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(code) => setBarcode(code)}
+        title="Scan Item Barcode"
+      />
     </div>
   );
 }

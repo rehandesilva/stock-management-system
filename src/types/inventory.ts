@@ -36,6 +36,7 @@ export interface VariantDTO {
   };
   sizeName: string;
   partNumber?: string;
+  barcode?: string;
   brand?: string;
   unitPrice: number;
   currentStock: number;
@@ -69,6 +70,7 @@ export interface LowStockAlertDTO {
   categoryImageUrl?: string;
   sizeName: string;
   partNumber?: string;
+  barcode?: string;
   brand?: string;
   currentStock: number;
   minStockCount: number;
@@ -81,6 +83,7 @@ export interface FastMovingItemDTO {
   subcategoryName?: string;
   sizeName: string;
   partNumber?: string;
+  barcode?: string;
   brand?: string;
   currentStock: number;
   totalOut: number;
@@ -128,6 +131,7 @@ export interface PurchaseOrderItemDTO {
   categoryName: string;
   sizeName: string;
   partNumber?: string;
+  barcode?: string;
   brand?: string;
   orderedQty: number;
   receivedQty: number;
@@ -159,6 +163,7 @@ export interface ReturnRecordItemDTO {
   categoryName: string;
   sizeName: string;
   partNumber?: string;
+  barcode?: string;
   brand?: string;
   quantity: number;
   previousStock: number;

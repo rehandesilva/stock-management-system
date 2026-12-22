@@ -198,11 +198,16 @@ export const api = {
     return request<VariantDTO[]>(`/api/variants${query ? `?${query}` : ''}`);
   },
   getVariant: (id: string) => request<VariantDTO>(`/api/variants/${id}`),
+  getVariantByBarcode: (code: string) =>
+    request<{ variant: VariantDTO | null }>(
+      `/api/variants/barcode?code=${encodeURIComponent(code)}`
+    ),
   createVariant: (payload: {
     categoryId: string;
     subcategoryId?: string | null;
     sizeName: string;
     partNumber?: string;
+    barcode?: string;
     brand?: string;
     unitPrice: number;
     currentStock: number;
@@ -216,6 +221,7 @@ export const api = {
     payload: {
       sizeName?: string;
       partNumber?: string;
+      barcode?: string;
       brand?: string;
       subcategoryId?: string | null;
       unitPrice?: number;

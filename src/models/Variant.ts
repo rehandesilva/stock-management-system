@@ -5,6 +5,7 @@ export interface IVariant extends Document {
   subcategoryId?: Types.ObjectId | null;
   sizeName: string;
   partNumber: string;
+  barcode: string;
   brand: string;
   unitPrice: number;
   currentStock: number;
@@ -39,6 +40,13 @@ const VariantSchema = new Schema<IVariant>(
       uppercase: true,
       default: '',
       maxlength: [60, 'Part number cannot exceed 60 characters'],
+    },
+    barcode: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [80, 'Barcode cannot exceed 80 characters'],
+      index: true,
     },
     brand: {
       type: String,

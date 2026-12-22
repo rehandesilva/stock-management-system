@@ -55,6 +55,7 @@ export async function POST(request: Request) {
       subcategoryId: body.subcategoryId || null,
       sizeName: body.sizeName,
       partNumber: body.partNumber || '',
+      barcode: String(body.barcode || '').trim(),
       brand: body.brand || '',
       unitPrice,
       currentStock: initialStock,

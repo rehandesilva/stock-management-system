@@ -66,6 +66,9 @@ export async function PATCH(
     if (body.partNumber !== undefined) {
       update.partNumber = String(body.partNumber).trim().toUpperCase();
     }
+    if (body.barcode !== undefined) {
+      update.barcode = String(body.barcode).trim();
+    }
     if (body.brand !== undefined) {
       update.brand = String(body.brand).trim();
     }
