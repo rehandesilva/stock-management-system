@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
+import { useRegisterBackHandler } from '@/lib/modal-back-stack';
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -23,6 +24,8 @@ export default function BarcodeScannerModal({
   const [manualCode, setManualCode] = useState('');
   const onScanRef = useRef(onScan);
   const onCloseRef = useRef(onClose);
+
+  useRegisterBackHandler(open, onClose);
 
   useEffect(() => {
     onScanRef.current = onScan;

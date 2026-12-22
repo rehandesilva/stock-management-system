@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ScanBarcode, Search } from 'lucide-react';
 import { api, seedClientCache } from '@/lib/api-client';
+import { useRegisterBackHandler } from '@/lib/modal-back-stack';
 import { useAppContext } from '@/components/AppContext';
 import BarcodeScannerModal from '@/components/BarcodeScannerModal';
 import Modal from '@/components/Modal';
@@ -40,6 +41,7 @@ export default function HomeClient({ initialCategories, initialError = '' }: Hom
 
   // Stock In / Out modal state for scanned item
   const [scannedVariant, setScannedVariant] = useState<VariantDTO | null>(null);
+  useRegisterBackHandler(Boolean(scannedVariant), () => setScannedVariant(null));
   const [txType, setTxType] = useState<'IN' | 'OUT'>('OUT');
   const [txQty, setTxQty] = useState('1');
   const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10));

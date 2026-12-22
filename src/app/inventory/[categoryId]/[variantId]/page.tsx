@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ChevronLeft, Edit2, Minus, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
+import { useRegisterBackHandler } from '@/lib/modal-back-stack';
 import { useAppContext } from '@/components/AppContext';
 import Modal from '@/components/Modal';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
@@ -35,6 +36,7 @@ export default function VariantDetailPage() {
   const [loading, setLoading] = useState(true);
 
   const [sheetMode, setSheetMode] = useState<TransactionType | null>(null);
+  useRegisterBackHandler(Boolean(sheetMode), () => setSheetMode(null));
   const [qtyInput, setQtyInput] = useState('1');
   const [dateInput, setDateInput] = useState(() => new Date().toISOString().slice(0, 10));
   const [noteInput, setNoteInput] = useState('');

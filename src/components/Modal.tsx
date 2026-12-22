@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { X } from 'lucide-react';
+import { useRegisterBackHandler } from '@/lib/modal-back-stack';
 
 interface ModalProps {
   open: boolean;
@@ -18,6 +19,8 @@ export default function Modal({
   children,
   maxWidth = 'max-w-lg',
 }: ModalProps) {
+  useRegisterBackHandler(open, onClose);
+
   if (!open) return null;
 
   return (

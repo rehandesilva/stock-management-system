@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
   Search,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from './AppContext';
 import LockScreen from './LockScreen';
+import { handleModalBackPress } from '@/lib/modal-back-stack';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
@@ -29,13 +30,71 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { settings, dbError } = useAppContext();
   const [unlocked, setUnlocked] = useState(false);
+  const pathnameRef = useRef(pathname);
+  const unlockedRef = useRef(unlocked);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    unlockedRef.current = unlocked;
+  }, [unlocked]);
 
   useEffect(() => {
     // Clear any leftover session cookie on cold app start so re-authentication is always required
     fetch('/api/auth/unlock', { method: 'DELETE' }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+
+    const setupBackButton = async () => {
+      try {
+        const { Capacitor } = await import('@capacitor/core');
+        if (!Capacitor.isNativePlatform() || cancelled) return;
+
+        const { App } = await import('@capacitor/app');
+        if (cancelled) return;
+
+        listenerHandle = await App.addListener('backButton', ({ canGoBack }) => {
+          if (!unlockedRef.current) {
+            App.exitApp();
+            return;
+          }
+
+          if (handleModalBackPress()) {
+            return;
+          }
+
+          if (pathnameRef.current !== '/') {
+            if (canGoBack || window.history.length > 1) {
+              router.back();
+            } else {
+              router.push('/');
+            }
+            return;
+          }
+
+          App.exitApp();
+        });
+      } catch {
+        // Ignore on non-Capacitor environments
+      }
+    };
+
+    setupBackButton();
+
+    return () => {
+      cancelled = true;
+      listenerHandle?.remove().catch(() => {});
+    };
+  }, [router]);
 
   const handleLock = async () => {
     await fetch('/api/auth/unlock', { method: 'DELETE' }).catch(() => {});
