@@ -21,6 +21,7 @@ export default function BarcodeScannerModal({
   const containerId = `barcode-reader-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const onScanRef = useRef(onScan);
   const onCloseRef = useRef(onClose);
@@ -92,26 +93,39 @@ export default function BarcodeScannerModal({
         });
         html5QrCode = scanner;
 
-        await scanner.start(
-          { facingMode: 'environment' },
-          {
-            fps: 10,
-            qrbox: { width: 250, height: 150 },
-          },
-          (decodedText) => {
-            if (handled || cancelled) return;
-            const cleaned = decodedText.trim();
-            if (!cleaned) return;
-            handled = true;
-            safeStopScanner(scanner, () => {
-              onScanRef.current(cleaned);
-              onCloseRef.current();
-            });
-          },
-          () => {
-            // Ignore per-frame decode misses
+        const scanConfig = {
+          fps: 10,
+          qrbox: { width: 250, height: 150 },
+        };
+        const onSuccess = (decodedText: string) => {
+          if (handled || cancelled) return;
+          const cleaned = decodedText.trim();
+          if (!cleaned) return;
+          handled = true;
+          safeStopScanner(scanner, () => {
+            onScanRef.current(cleaned);
+            onCloseRef.current();
+          });
+        };
+        const onMiss = () => {
+          // Ignore per-frame decode misses
+        };
+
+        try {
+          await scanner.start({ facingMode: 'environment' }, scanConfig, onSuccess, onMiss);
+        } catch (primaryErr) {
+          if (cancelled) return;
+          // Fallback to explicit camera ID if facingMode constraint fails
+          const cameras = await Html5Qrcode.getCameras().catch(() => []);
+          if (cancelled) return;
+          if (cameras.length > 0) {
+            const backCam =
+              cameras.find((c) => /back|rear|environment/i.test(c.label)) || cameras[0];
+            await scanner.start(backCam.id, scanConfig, onSuccess, onMiss);
+          } else {
+            throw primaryErr;
           }
-        );
+        }
 
         if (cancelled) {
           safeStopScanner(scanner);
@@ -119,10 +133,14 @@ export default function BarcodeScannerModal({
       } catch (err) {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
-        if (msg.toLowerCase().includes('permission') || msg.includes('NotAllowedError')) {
+        if (msg.includes('NotReadableError') || msg.toLowerCase().includes('could not start video')) {
+          setError(
+            'Camera is currently in use by another app or tab, or could not be started. Close other camera apps and tap Retry.'
+          );
+        } else if (msg.toLowerCase().includes('permission') || msg.includes('NotAllowedError')) {
           setError('Camera permission denied. Please allow camera access and try again.');
         } else if (msg.includes('NotFoundError') || msg.toLowerCase().includes('no camera')) {
-          setError('No rear camera was detected on this device.');
+          setError('No camera was detected on this device.');
         } else if (!window.isSecureContext) {
           setError('Camera scanning requires HTTPS or localhost.');
         } else {
@@ -133,14 +151,20 @@ export default function BarcodeScannerModal({
       }
     };
 
-    startScanner();
+    // Slight delay prevents React StrictMode double-mount from locking getUserMedia twice
+    const startTimer = setTimeout(() => {
+      if (!cancelled) {
+        startScanner();
+      }
+    }, 100);
 
     return () => {
       cancelled = true;
+      clearTimeout(startTimer);
       safeStopScanner(html5QrCode);
       html5QrCode = null;
     };
-  }, [open, containerId]);
+  }, [open, containerId, retryCount]);
 
   if (!open) return null;
 
@@ -182,8 +206,15 @@ export default function BarcodeScannerModal({
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
-              {error}
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold shrink-0"
+              >
+                Retry
+              </button>
             </div>
           )}
 
