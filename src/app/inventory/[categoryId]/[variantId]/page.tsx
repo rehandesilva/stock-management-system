@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Edit2, Minus, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, Edit2, Minus, Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { useRegisterBackHandler } from '@/lib/modal-back-stack';
 import { useAppContext } from '@/components/AppContext';
+import BarcodeScannerModal from '@/components/BarcodeScannerModal';
 import Modal from '@/components/Modal';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import NotificationBell from '@/components/NotificationBell';
@@ -46,6 +47,8 @@ export default function VariantDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [editSizeName, setEditSizeName] = useState('');
   const [editPartNumber, setEditPartNumber] = useState('');
+  const [editBarcode, setEditBarcode] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [editBrand, setEditBrand] = useState('');
   const [editLocation, setEditLocation] = useState('');
   const [editSubcategoryId, setEditSubcategoryId] = useState('');
@@ -157,6 +160,7 @@ export default function VariantDetailPage() {
     if (!variant) return;
     setEditSizeName(variant.sizeName);
     setEditPartNumber(variant.partNumber || '');
+    setEditBarcode(variant.barcode || '');
     setEditBrand(variant.brand || '');
     setEditLocation(variant.location || '');
     setEditSubcategoryId(variant.subcategoryId || '');
@@ -178,6 +182,7 @@ export default function VariantDetailPage() {
       const res = await api.updateVariant(variant._id, {
         sizeName: editSizeName.trim(),
         partNumber: editPartNumber.trim(),
+        barcode: editBarcode.trim(),
         location: editLocation.trim().toUpperCase(),
         brand: editBrand.trim(),
         subcategoryId: editSubcategoryId || null,
@@ -529,6 +534,25 @@ export default function VariantDetailPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
               />
             </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Barcode</label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={editBarcode}
+                  onChange={(e) => setEditBarcode(e.target.value)}
+                  placeholder="Scan or enter barcode (optional)"
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
+                >
+                  <ScanBarcode className="w-4 h-4" />
+                  Scan Barcode
+                </button>
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -589,6 +613,13 @@ export default function VariantDetailPage() {
         loading={deleting}
         onCancel={() => setDeleteOpen(false)}
         onConfirm={handleDelete}
+      />
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(code) => setEditBarcode(code)}
+        title="Scan Item Barcode"
       />
     </div>
   );
